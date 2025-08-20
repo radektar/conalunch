@@ -36,20 +36,32 @@ function CheckoutForm({ amount, onSuccess, onError }: CheckoutFormProps) {
 
     setIsLoading(true)
 
-    const { error } = await stripe.confirmPayment({
+    // For payment methods that require redirect (Apple Pay, Google Pay, BLIK)
+    const { error, paymentIntent } = await stripe.confirmPayment({
       elements,
       confirmParams: {
         return_url: `${window.location.origin}/return`,
       },
+      redirect: 'if_required', // Only redirect if absolutely necessary
     })
 
     if (error) {
       onError(error.message || "Wystąpił błąd podczas płatności")
-    } else {
-      onSuccess()
+      setIsLoading(false)
+    } else if (paymentIntent) {
+      // Payment was successful
+      if (paymentIntent.status === 'succeeded') {
+        console.log("✅ Payment succeeded:", paymentIntent.id)
+        onSuccess()
+      } else if (paymentIntent.status === 'requires_action') {
+        // Payment requires additional action (3D Secure, etc.)
+        onError("Płatność wymaga dodatkowego potwierdzenia")
+      } else {
+        onError("Płatność nie została zakończona")
+      }
+      setIsLoading(false)
     }
-
-    setIsLoading(false)
+    // If no error and no paymentIntent, it means redirect happened
   }
 
   return (

@@ -9,34 +9,52 @@ import Link from "next/link"
 
 export default function ReturnPage() {
   const searchParams = useSearchParams()
-  const sessionId = searchParams.get("session_id")
+  const paymentIntent = searchParams.get("payment_intent")
+  const sessionId = searchParams.get("session_id") // For backwards compatibility
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading")
-  const [session, setSession] = useState<any>(null)
+  const [paymentData, setPaymentData] = useState<any>(null)
 
   useEffect(() => {
-    if (!sessionId) {
+    if (!paymentIntent && !sessionId) {
       setStatus("error")
       return
     }
 
-    const checkSession = async () => {
+    const checkPayment = async () => {
       try {
-        const response = await fetch(`/api/checkout-session?session_id=${sessionId}`)
-        const sessionData = await response.json()
+        let response;
+        if (paymentIntent) {
+          // Check PaymentIntent status
+          response = await fetch(`/api/payment-intent?payment_intent=${paymentIntent}`)
+        } else if (sessionId) {
+          // Fallback to checkout session
+          response = await fetch(`/api/checkout-session?session_id=${sessionId}`)
+        }
 
-        if (sessionData.status === "complete") {
+        if (!response) {
+          setStatus("error")
+          return
+        }
+
+        const data = await response.json()
+
+        if (paymentIntent && data.status === "succeeded") {
           setStatus("success")
-          setSession(sessionData)
+          setPaymentData(data)
+        } else if (sessionId && data.status === "complete") {
+          setStatus("success")
+          setPaymentData(data)
         } else {
           setStatus("error")
         }
       } catch (error) {
+        console.error("Error checking payment status:", error)
         setStatus("error")
       }
     }
 
-    checkSession()
-  }, [sessionId])
+    checkPayment()
+  }, [paymentIntent, sessionId])
 
   if (status === "loading") {
     return (
@@ -81,7 +99,7 @@ export default function ReturnPage() {
           <p className="text-gray-600">Dziękujemy za zamówienie. Otrzymasz wkrótce potwierdzenie na email.</p>
           <div className="bg-gray-50 p-4 rounded-lg text-sm">
             <p>
-              <strong>Numer sesji:</strong> {sessionId}
+              <strong>ID płatności:</strong> {paymentIntent || sessionId}
             </p>
           </div>
           <Link href="/">
