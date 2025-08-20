@@ -72,6 +72,47 @@ export interface Database {
         }
         Relationships: []
       }
+      order_events: {
+        Row: {
+          id: string
+          order_id: string
+          event_type: string
+          event_timestamp: string
+          event_data: Json | null
+          user_agent: string | null
+          ip_address: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          order_id: string
+          event_type: string
+          event_timestamp?: string
+          event_data?: Json | null
+          user_agent?: string | null
+          ip_address?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          order_id?: string
+          event_type?: string
+          event_timestamp?: string
+          event_data?: Json | null
+          user_agent?: string | null
+          ip_address?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
       orders: {
         Row: {
           id: string
@@ -87,6 +128,12 @@ export interface Database {
           delivery_postal_code: string | null
           delivery_city: string | null
           notes: string | null
+          order_placed_at: string | null
+          payment_initiated_at: string | null
+          payment_completed_at: string | null
+          confirmed_at: string | null
+          ready_at: string | null
+          completed_at: string | null
           created_at: string
           updated_at: string
         }
@@ -104,6 +151,12 @@ export interface Database {
           delivery_postal_code?: string | null
           delivery_city?: string | null
           notes?: string | null
+          order_placed_at?: string | null
+          payment_initiated_at?: string | null
+          payment_completed_at?: string | null
+          confirmed_at?: string | null
+          ready_at?: string | null
+          completed_at?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -188,6 +241,9 @@ export interface Database {
           stripe_payment_intent_id: string | null
           amount: number
           currency: string
+          initiated_at: string
+          completed_at: string | null
+          failed_at: string | null
           created_at: string
           updated_at: string
         }
@@ -199,6 +255,9 @@ export interface Database {
           stripe_payment_intent_id?: string | null
           amount: number
           currency?: string
+          initiated_at?: string
+          completed_at?: string | null
+          failed_at?: string | null
           created_at?: string
           updated_at?: string
         }
