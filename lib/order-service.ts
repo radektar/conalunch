@@ -1,4 +1,4 @@
-import { supabase, supabaseAdmin } from './supabase'
+import { supabase, supabaseAdmin, isSupabaseConfigured } from './supabase'
 import type {
   OrderFormData,
   OrderWithItems,
@@ -19,6 +19,32 @@ export class OrderService {
    */
   static async getMenuItems(): Promise<MenuItem[]> {
     try {
+      if (!isSupabaseConfigured) {
+        // Return mock menu items when Supabase is not configured
+        return [
+          {
+            id: 'dish-1',
+            name: 'Burger z frytkami',
+            description: 'Soczysty burger wołowy z chrupiącymi frytkami',
+            price: 32.0,
+            available: true,
+            category: 'główne',
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          },
+          {
+            id: 'dish-2',
+            name: 'Kurczak po tajsku',
+            description: 'Pikantny kurczak z warzywami i ryżem jaśminowym',
+            price: 29.5,
+            available: true,
+            category: 'główne',
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          },
+        ] as MenuItem[]
+      }
+
       const { data, error } = await supabase
         .from('menu_items')
         .select('*')
@@ -90,6 +116,31 @@ export class OrderService {
    */
   static async createOrder(orderData: OrderFormData): Promise<CreateOrderResponse> {
     try {
+      if (!isSupabaseConfigured) {
+        // Return mock success when Supabase is not configured
+        console.warn('Supabase not configured. Order creation is mocked.')
+        return {
+          success: true,
+          order: {
+            id: 'mock-order-' + Date.now(),
+            customer_id: null,
+            order_method: orderData.method,
+            pickup_time: orderData.pickupTime,
+            order_date: orderData.orderDate,
+            total_amount: orderData.totalAmount,
+            status: 'pending',
+            delivery_street: orderData.deliveryAddress?.street || null,
+            delivery_house_number: orderData.deliveryAddress?.houseNumber || null,
+            delivery_apartment_number: orderData.deliveryAddress?.apartmentNumber || null,
+            delivery_postal_code: orderData.deliveryAddress?.postalCode || null,
+            delivery_city: orderData.deliveryAddress?.city || null,
+            notes: null,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          } as any
+        }
+      }
+
       // Create customer if provided
       const customerId = orderData.customerInfo 
         ? await this.upsertCustomer(orderData.customerInfo)
