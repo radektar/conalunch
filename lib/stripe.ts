@@ -1,12 +1,26 @@
 import Stripe from "stripe"
 
-// Fallback to a test key if environment variable is not available
-const stripeSecretKey = process.env.STRIPE_SECRET_KEY || "sk_test_..."
+// Check if we have valid Stripe configuration
+const stripeSecretKey = process.env.STRIPE_SECRET_KEY
+const isStripeConfigured = stripeSecretKey && 
+  stripeSecretKey !== "sk_test_..." && 
+  stripeSecretKey.length > 20
 
-if (!stripeSecretKey || stripeSecretKey === "sk_test_...") {
-  console.warn("STRIPE_SECRET_KEY not found. Using test mode.")
+if (!isStripeConfigured) {
+  console.warn("Stripe not properly configured. Stripe payments will be disabled.")
 }
 
-export const stripe = new Stripe(stripeSecretKey, {
-  apiVersion: "2024-06-20",
-})
+// Create Stripe client only if properly configured, otherwise use mock
+export const stripe = isStripeConfigured 
+  ? new Stripe(stripeSecretKey!, {
+      apiVersion: "2024-06-20",
+    })
+  : {
+      paymentIntents: {
+        create: () => {
+          throw new Error("Stripe not configured. Cannot create PaymentIntent.")
+        }
+      }
+    } as any
+
+export { isStripeConfigured }

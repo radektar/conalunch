@@ -1,7 +1,7 @@
 "use server"
 
 import { headers } from "next/headers"
-import { stripe } from "../lib/stripe"
+import { stripe, isStripeConfigured } from "../lib/stripe"
 import { OrderService } from "@/lib/order-service"
 import type { OrderFormData } from "@/types/order.types"
 
@@ -41,6 +41,10 @@ export async function createOrderWithPayment(
     const orderId = orderResult.order.id
 
     if (paymentProvider === 'stripe') {
+      if (!isStripeConfigured) {
+        throw new Error('Stripe not configured. Please set up Stripe keys.')
+      }
+      
       // Create Stripe PaymentIntent
       const paymentIntent = await stripe.paymentIntents.create({
         amount: Math.round(orderData.totalAmount * 100),
