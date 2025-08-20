@@ -17,9 +17,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Calendar } from "@/components/ui/calendar"
 
 import QuantityStepper from "@/components/quantity-stepper"
-
-type OrderMethod = "pickup" | "dinein" | "delivery"
-type PaymentProvider = "apple" | "google" | "blik" | "stripe"
+import { createOrderWithPayment, updatePaymentStatus } from "@/actions/fetch-client-secret"
+import type { OrderMethod, PaymentProvider, OrderFormData } from "@/types/order.types"
 
 const PLN = new Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN" })
 
@@ -97,6 +96,8 @@ export default function Page() {
   const { toast } = useToast()
   const [method, setMethod] = useState<OrderMethod>("pickup")
   const [showStripePayment, setShowStripePayment] = useState(false)
+  const [isProcessingOrder, setIsProcessingOrder] = useState(false)
+  const [currentOrderId, setCurrentOrderId] = useState<string | null>(null)
 
   // Dania demo
   const [dish1Qty, setDish1Qty] = useState<number>(0)
@@ -137,7 +138,7 @@ export default function Page() {
 
   const { isWithin, hh, mm, ss } = useLunchAvailability()
 
-  function handlePay(provider: PaymentProvider) {
+  async function handlePay(provider: PaymentProvider) {
     console.log("🔥 handlePay wywołane z:", provider)
 
     if (!validateOrder()) {
@@ -145,58 +146,134 @@ export default function Page() {
       return
     }
 
-    if (provider === "stripe") {
-      console.log("💳 Otwieranie płatności Stripe")
-      setShowStripePayment(true)
+    if (isProcessingOrder) {
+      console.log("❌ Zamówienie już w trakcie przetwarzania")
       return
     }
 
-    // Symulacja innych metod płatności
-    const methodLabel = method === "pickup" ? "Odbiór osobisty" : method === "dinein" ? "Na miejscu" : "Dostawa"
-    let providerLabel: string
-    switch (provider) {
-      case "apple":
-        providerLabel = "Apple Pay"
-        break
-      case "google":
-        providerLabel = "Google Pay"
-        break
-      case "blik":
-        providerLabel = "BLIK"
-        break
-      default:
-        providerLabel = "Nieznana metoda płatności"
-    }
+    setIsProcessingOrder(true)
 
-    let details = `${dish1Qty}× ${dish1.name}, ${dish2Qty}× ${dish2.name} • ${methodLabel} • ${pickupTime}`
-    if (selectedDate) {
-      details += ` • Data: ${formatPolishDate(selectedDate)}`
-    }
-    if (method === "delivery") {
-      details += ` • ${address.street} ${address.houseNumber}${address.apartmentNumber ? `/${address.apartmentNumber}` : ""}, ${address.postalCode} ${address.city}`
-    }
-    details += ` • Razem ${PLN.format(itemsTotal)} • ${providerLabel}`
+    try {
+      // Prepare order data for database
+      const orderData: OrderFormData = {
+        method,
+        pickupTime,
+        orderDate: selectedDate ? selectedDate.toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+        totalAmount: itemsTotal,
+        items: [
+          ...(dish1Qty > 0 ? [{
+            menuItemId: dish1.id,
+            quantity: dish1Qty,
+            unitPrice: dish1.price
+          }] : []),
+          ...(dish2Qty > 0 ? [{
+            menuItemId: dish2.id,
+            quantity: dish2Qty,
+            unitPrice: dish2.price
+          }] : [])
+        ],
+        deliveryAddress: method === "delivery" ? {
+          street: address.street,
+          houseNumber: address.houseNumber,
+          apartmentNumber: address.apartmentNumber,
+          postalCode: address.postalCode,
+          city: address.city
+        } : undefined
+      }
 
-    console.log("🎉 Pokazuję toast:", details)
-    toast({
-      title: "Zamówienie złożone! 🎉",
-      description: details,
-      duration: 5000,
-    })
+      // Create order with payment
+      const result = await createOrderWithPayment(orderData, provider)
+      
+      if (!result.success) {
+        throw new Error('Failed to create order')
+      }
+
+      setCurrentOrderId(result.orderId)
+
+      if (provider === "stripe" && result.clientSecret) {
+        console.log("💳 Otwieranie płatności Stripe")
+        setShowStripePayment(true)
+        return
+      }
+
+      // For other payment methods, simulate immediate success
+      await handlePaymentSuccess(provider)
+
+    } catch (error) {
+      console.error("❌ Błąd podczas tworzenia zamówienia:", error)
+      toast({
+        title: "Błąd",
+        description: "Nie udało się złożyć zamówienia. Spróbuj ponownie.",
+        variant: "destructive"
+      })
+    } finally {
+      setIsProcessingOrder(false)
+    }
+  }
+
+  async function handlePaymentSuccess(provider: PaymentProvider) {
+    try {
+      if (currentOrderId) {
+        await updatePaymentStatus(currentOrderId, 'completed')
+      }
+
+      const methodLabel = method === "pickup" ? "Odbiór osobisty" : method === "dinein" ? "Na miejscu" : "Dostawa"
+      let providerLabel: string
+      switch (provider) {
+        case "apple":
+          providerLabel = "Apple Pay"
+          break
+        case "google":
+          providerLabel = "Google Pay"
+          break
+        case "blik":
+          providerLabel = "BLIK"
+          break
+        case "stripe":
+          providerLabel = "Płatność kartą"
+          break
+        default:
+          providerLabel = "Nieznana metoda płatności"
+      }
+
+      let details = `${dish1Qty}× ${dish1.name}, ${dish2Qty}× ${dish2.name} • ${methodLabel} • ${pickupTime}`
+      if (selectedDate) {
+        details += ` • Data: ${formatPolishDate(selectedDate)}`
+      }
+      if (method === "delivery") {
+        details += ` • ${address.street} ${address.houseNumber}${address.apartmentNumber ? `/${address.apartmentNumber}` : ""}, ${address.postalCode} ${address.city}`
+      }
+      details += ` • Razem ${PLN.format(itemsTotal)} • ${providerLabel}`
+
+      console.log("🎉 Pokazuję toast:", details)
+      toast({
+        title: "Zamówienie złożone! 🎉",
+        description: details,
+        duration: 5000,
+      })
+
+      // Reset form
+      setDish1Qty(0)
+      setDish2Qty(0)
+      setMethod("pickup")
+      setAddress({
+        street: "",
+        houseNumber: "",
+        apartmentNumber: "",
+        postalCode: "",
+        city: "",
+      })
+      setSelectedDate(undefined)
+      setCurrentOrderId(null)
+
+    } catch (error) {
+      console.error("❌ Błąd podczas potwierdzania płatności:", error)
+    }
   }
 
   function handleStripeSuccess() {
-    const methodLabel = method === "pickup" ? "Odbiór osobisty" : method === "dinein" ? "Na miejscu" : "Dostawa"
-    let details = `${dish1Qty}× ${dish1.name}, ${dish2Qty}× ${dish2.name} • ${methodLabel} • ${pickupTime}`
-    if (selectedDate) {
-      details += ` • Data: ${formatPolishDate(selectedDate)}`
-    }
-    if (method === "delivery") {
-      details += ` • ${address.street} ${address.houseNumber}${address.apartmentNumber ? `/${address.apartmentNumber}` : ""}, ${address.postalCode} ${address.city}`
-    }
-    details += ` • Razem ${PLN.format(itemsTotal)} • Płatność kartą`
-
-    toast({ title: "Płatność zakończona pomyślnie! 🎉", description: details })
+    setShowStripePayment(false)
+    handlePaymentSuccess("stripe")
   }
 
   const methodOptions = [
@@ -507,9 +584,14 @@ export default function Page() {
               <Button
                 size="lg"
                 onClick={() => handlePay("apple")}
-                className="w-full h-12 bg-black hover:bg-gray-800 text-white font-medium"
+                disabled={isProcessingOrder || itemsCount === 0}
+                className="w-full h-12 bg-black hover:bg-gray-800 text-white font-medium disabled:opacity-50"
               >
-                <Apple className="h-5 w-5 mr-2" />
+                {isProcessingOrder ? (
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                ) : (
+                  <Apple className="h-5 w-5 mr-2" />
+                )}
                 Zapłać przez Apple Pay
               </Button>
 
@@ -517,9 +599,14 @@ export default function Page() {
                 size="lg"
                 variant="outline"
                 onClick={() => handlePay("google")}
-                className="w-full h-12 border-2 border-gray-300 hover:border-gray-400 font-medium"
+                disabled={isProcessingOrder || itemsCount === 0}
+                className="w-full h-12 border-2 border-gray-300 hover:border-gray-400 font-medium disabled:opacity-50"
               >
-                <Wallet className="h-5 w-5 mr-2" />
+                {isProcessingOrder ? (
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-600 mr-2"></div>
+                ) : (
+                  <Wallet className="h-5 w-5 mr-2" />
+                )}
                 Zapłać przez Google Pay
               </Button>
 
@@ -527,9 +614,14 @@ export default function Page() {
                 size="lg"
                 variant="outline"
                 onClick={() => handlePay("blik")}
-                className="w-full h-12 border-2 border-gray-300 hover:border-gray-400 font-medium"
+                disabled={isProcessingOrder || itemsCount === 0}
+                className="w-full h-12 border-2 border-gray-300 hover:border-gray-400 font-medium disabled:opacity-50"
               >
-                <CreditCard className="h-5 w-5 mr-2" />
+                {isProcessingOrder ? (
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-600 mr-2"></div>
+                ) : (
+                  <CreditCard className="h-5 w-5 mr-2" />
+                )}
                 Zapłać przez BLIK
               </Button>
 
@@ -537,9 +629,14 @@ export default function Page() {
                 size="lg"
                 variant="outline"
                 onClick={() => handlePay("stripe")}
-                className="w-full h-12 border-2 border-orange-300 hover:border-orange-400 font-medium text-orange-700 hover:text-orange-800"
+                disabled={isProcessingOrder || itemsCount === 0}
+                className="w-full h-12 border-2 border-orange-300 hover:border-orange-400 font-medium text-orange-700 hover:text-orange-800 disabled:opacity-50"
               >
-                <CreditCard className="h-5 w-5 mr-2" />
+                {isProcessingOrder ? (
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-orange-600 mr-2"></div>
+                ) : (
+                  <CreditCard className="h-5 w-5 mr-2" />
+                )}
                 Zapłać kartą
               </Button>
             </div>

@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2025-08-20
+
+### Added
+- **Supabase Database Integration**: Complete database persistence for all orders
+- **Order Management System**: Every order is now saved to PostgreSQL database via Supabase
+- **Database Schema**: Comprehensive schema with customers, menu_items, orders, order_items, and payments tables
+- **TypeScript Database Types**: Fully typed database operations with auto-generated types
+- **Order Service Layer**: Dedicated service class for all database operations
+- **Payment Tracking**: Complete audit trail linking Stripe payments to database orders
+- **Row Level Security**: Database security policies for data protection
+- **Real-time Capabilities**: Foundation for real-time order tracking and restaurant dashboard
+- **API Routes**: RESTful endpoints for order and menu management
+- **Database Setup Guide**: Complete documentation for Supabase configuration
+
+### Enhanced
+- **Order Flow**: Integrated database persistence into existing payment flow
+- **Error Handling**: Improved error handling with database transaction support
+- **User Experience**: Added loading states for async database operations
+- **Payment Integration**: Enhanced Stripe integration with order linking
+- **Form Validation**: Server-side validation for order data integrity
+
+### Technical
+- **Database Client**: Supabase client configuration with admin capabilities
+- **Schema Migration**: SQL schema file for easy database setup
+- **Environment Configuration**: Extended environment variables for database connection
+- **Order Types**: Comprehensive TypeScript interfaces for all database entities
+- **Service Architecture**: Clean separation between UI, business logic, and data layers
+
 ## [1.0.1] - 2025-08-20
 
 ### Fixed
