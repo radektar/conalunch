@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2025-08-20
+
+### Fixed
+- Resolved React 19 dependency conflicts with vaul package using legacy peer deps
+- Added ESLint configuration for Next.js development
+- Fixed npm scripts compatibility (replaced pnpm dependencies)
+
+### Added
+- ESLint setup with Next.js configuration
+- Complete development environment setup
+- All npm scripts verified and working
+
 ## [1.0.0] - 2025-08-20
 
 ### Added
