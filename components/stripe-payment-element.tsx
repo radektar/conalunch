@@ -8,7 +8,13 @@ import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-
 import { Button } from "@/components/ui/button"
 import { fetchClientSecret } from "../actions/fetch-client-secret"
 
-const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!)
+// Check if we have valid Stripe configuration
+const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+const isStripeConfigured = stripePublishableKey && 
+  stripePublishableKey !== "pk_test_..." && 
+  stripePublishableKey.length > 20
+
+const stripePromise = isStripeConfigured ? loadStripe(stripePublishableKey!) : null
 
 interface CheckoutFormProps {
   amount: number

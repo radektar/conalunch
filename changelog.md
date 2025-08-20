@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2025-08-20
+
+### Fixed
+- **Stripe Configuration Issues**: Fixed invalid Stripe client initialization that was preventing non-Stripe payment methods from working
+- **Payment Method Isolation**: Apple Pay, Google Pay, and BLIK payments now work correctly without requiring Stripe configuration
+- **Error Handling**: Improved error handling for missing Stripe credentials with clear error messages
+- **Development Experience**: Non-Stripe payments now work seamlessly in development environment
+
+### Enhanced
+- **Payment Flow Reliability**: All payment methods now function independently of Stripe configuration status
+- **Conditional Stripe Loading**: Stripe client only initializes when properly configured, preventing authentication errors
+
 ## [1.1.0] - 2025-08-20
 
 ### Added
