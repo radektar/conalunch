@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2025-08-20
+
 ### Changed
 - **Payment Architecture**: All payment methods (Apple Pay, Google Pay, BLIK, Card) now process through Stripe Payment Gateway
 - **Unified Payment Processing**: Centralized payment handling via Stripe PaymentIntents for improved security and reliability
