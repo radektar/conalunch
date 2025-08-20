@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { Apple, Wallet, UtensilsCrossed, Clock, CalendarIcon, CreditCard } from "lucide-react"
-import SimpleStripeCheckout from "@/components/simple-stripe-checkout"
+import StripePaymentElement from "@/components/stripe-payment-element"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -98,6 +98,8 @@ export default function Page() {
   const [showStripePayment, setShowStripePayment] = useState(false)
   const [isProcessingOrder, setIsProcessingOrder] = useState(false)
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null)
+  const [currentClientSecret, setCurrentClientSecret] = useState<string | null>(null)
+  const [currentPaymentProvider, setCurrentPaymentProvider] = useState<PaymentProvider | null>(null)
 
   // Dania demo
   const [dish1Qty, setDish1Qty] = useState<number>(0)
@@ -184,20 +186,17 @@ export default function Page() {
       // Create order with payment
       const result = await createOrderWithPayment(orderData, provider)
       
-      if (!result.success) {
-        throw new Error('Failed to create order')
+      if (!result.success || !result.clientSecret) {
+        throw new Error(result.error || 'Failed to create payment intent')
       }
 
       setCurrentOrderId(result.orderId)
+      setCurrentClientSecret(result.clientSecret)
+      setCurrentPaymentProvider(provider)
+      console.log("✅ Zamówienie utworzone, ID:", result.orderId, "Provider:", provider)
 
-      if (provider === "stripe" && result.clientSecret) {
-        console.log("💳 Otwieranie płatności Stripe")
-        setShowStripePayment(true)
-        return
-      }
-
-      // For other payment methods, simulate immediate success
-      await handlePaymentSuccess(provider)
+      // ALL payment methods now use Stripe - show payment modal
+      setShowStripePayment(true)
 
     } catch (error) {
       console.error("❌ Błąd podczas tworzenia zamówienia:", error)
@@ -273,7 +272,15 @@ export default function Page() {
 
   function handleStripeSuccess() {
     setShowStripePayment(false)
-    handlePaymentSuccess("stripe")
+    if (currentPaymentProvider) {
+      handlePaymentSuccess(currentPaymentProvider)
+    }
+  }
+
+  function handleStripeClose() {
+    setShowStripePayment(false)
+    setCurrentClientSecret(null)
+    setCurrentPaymentProvider(null)
   }
 
   const methodOptions = [
@@ -643,10 +650,12 @@ export default function Page() {
           </CardContent>
         </Card>
 
-        {showStripePayment && (
-          <SimpleStripeCheckout
+        {showStripePayment && currentClientSecret && currentPaymentProvider && (
+          <StripePaymentElement
             amount={itemsTotal}
-            onClose={() => setShowStripePayment(false)}
+            clientSecret={currentClientSecret}
+            paymentProvider={currentPaymentProvider}
+            onClose={handleStripeClose}
             onSuccess={handleStripeSuccess}
           />
         )}

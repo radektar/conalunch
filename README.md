@@ -25,36 +25,58 @@ Aplikacja umożliwia klientom restauracji składanie zamówień lunchowych onlin
 2. **Na miejscu** - Zjedz w lokalu (rezerwacja stolika)
 3. **Dostawa** - Dostarczymy pod wskazany adres
 
-### 💳 Metody Płatności
-- **Apple Pay** - Szybka płatność dla użytkowników iOS
-- **Google Pay** - Płatność dla użytkowników Android
-- **BLIK** - Popularna metoda płatności mobilnej w Polsce
-- **Płatność kartą** - Tradycyjna płatność kartą kredytową/debetową
+### 💳 Metody Płatności (wszystkie przez Stripe)
+- **Apple Pay** - Szybka płatność dla użytkowników iOS (via Stripe)
+- **Google Pay** - Płatność dla użytkowników Android (via Stripe)
+- **BLIK** - Popularna metoda płatności mobilnej w Polsce (via Stripe)
+- **Płatność kartą** - Tradycyjna płatność kartą kredytową/debetową (via Stripe)
 
 ### 📍 Obsługa Dostaw
 - **Formularz adresowy**: Kompletne dane do dostawy
 - **Walidacja adresu**: Sprawdzanie wymaganych pól
 - **Wybór czasu dostawy**: 30-minutowe przedziały czasowe
 
-## 🛠️ Technologie
+## 🏗️ Architektura Systemu
+
+ConaLunch to kompletny system zamówień zintegrowany z nowoczesnymi platformami cloudowymi:
+
+- **🖥️ Frontend**: Next.js 15 z TypeScript i Tailwind CSS
+- **☁️ Hosting**: Vercel z automatycznym wdrażaniem
+- **🗄️ Baza danych**: Supabase PostgreSQL z Row Level Security
+- **💳 Płatności**: Stripe API z obsługą Apple Pay, Google Pay, BLIK
+- **📊 Analytics**: Zaawansowane śledzenie zamówień z precyzyjnymi timestampami
+
+### Szczegółowa dokumentacja architektury:
+👉 **[ARCHITECTURE.md](ARCHITECTURE.md)** - Pełna dokumentacja architektury systemu z diagramami
+
+## 🛠️ Stack Technologiczny
 
 ### Frontend
 - **Next.js 15** - React framework z App Router
-- **TypeScript** - Typowanie statyczne
+- **TypeScript** - Typowanie statyczne  
 - **Tailwind CSS** - Utility-first CSS framework
 - **shadcn/ui** - Komponenty UI
 - **Lucide React** - Ikony
 
-### Płatności
-- **Stripe** - Obsługa płatności kartą
-- **Payment Request API** - Apple Pay i Google Pay
-- **Symulacja BLIK** - Mockup polskiej metody płatności
+### Backend & Database
+- **Supabase** - PostgreSQL database-as-a-service
+- **Row Level Security** - Zabezpieczenia na poziomie bazy danych
+- **Real-time subscriptions** - Możliwość live updates
+- **RESTful API** - Endpoints dla zamówień i menu
 
-### Funkcjonalności
-- **Responsive Design** - Optymalizacja pod urządzenia mobilne
-- **Real-time Timer** - Odliczanie czasu w czasie rzeczywistym
-- **Form Validation** - Walidacja formularzy po stronie klienta
-- **Toast Notifications** - Powiadomienia o statusie operacji
+### Płatności & Integracje
+- **Stripe Payment Gateway** - Centralna obsługa wszystkich płatności
+- **Stripe PaymentIntents** - Bezpieczne przetwarzanie płatności
+- **Apple Pay via Stripe** - Integracja z Apple Pay przez Stripe
+- **Google Pay via Stripe** - Integracja z Google Pay przez Stripe
+- **BLIK via Stripe** - Obsługa BLIK przez Stripe
+- **Webhook handling** - Automatyczne aktualizacje statusów płatności
+
+### Deployment & DevOps
+- **Vercel** - Hosting i CI/CD
+- **Environment Variables** - Bezpieczne zarządzanie kluczami API
+- **Automatic deployments** - Wdrażanie z GitHub
+- **Edge Functions** - Globalne API endpoints
 
 ## 🚀 Instalacja i Uruchomienie
 
@@ -146,15 +168,47 @@ Aplikacja jest w pełni responsywna i zoptymalizowana dla:
 
 ## 🚀 Deployment
 
-Aplikacja jest gotowa do wdrożenia na platformach takich jak:
-- **Vercel** (zalecane dla Next.js)
-- **Netlify**
-- **AWS**
-- **Google Cloud Platform**
+### Szybkie wdrożenie:
+👉 **[README_DEPLOYMENT.md](README_DEPLOYMENT.md)** - Przewodnik szybkiego wdrożenia
+
+### Kompletna konfiguracja:
+- **[VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md)** - Szczegółowy przewodnik wdrożenia na Vercel
+- **[SUPABASE_SETUP.md](SUPABASE_SETUP.md)** - Konfiguracja bazy danych Supabase
+- **[TIMESTAMP_TRACKING.md](TIMESTAMP_TRACKING.md)** - Zaawansowana analityka zamówień
+
+### Platformy hostingowe:
+- **Vercel** ✅ (zalecane dla Next.js) - automatyczne wdrażanie z GitHub
+- **Netlify** - alternatywa z podobną funkcjonalnością
+- **AWS** / **Google Cloud Platform** - dla zaawansowanych konfiguracji
+
+## 📚 Dokumentacja
+
+### Przewodniki dla różnych ról:
+
+**🎯 Dla menadżerów i właścicieli:**
+- **[README.md](README.md)** - Ten plik - przegląd projektu
+- **[changelog.md](changelog.md)** - Historia zmian i nowych funkcji
+
+**👨‍💻 Dla deweloperów:**  
+- **[ARCHITECTURE.md](ARCHITECTURE.md)** - Architektura systemu i integracje API
+- **[DOCUMENTATION_GUIDE.md](DOCUMENTATION_GUIDE.md)** - Nawigacja po dokumentacji
+
+**⚙️ Dla DevOps:**
+- **[VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md)** - Wdrażanie na Vercel
+- **[SUPABASE_SETUP.md](SUPABASE_SETUP.md)** - Konfiguracja bazy danych
+
+**📊 Dla analityków:**
+- **[TIMESTAMP_TRACKING.md](TIMESTAMP_TRACKING.md)** - Analityka i monitoring
+
+**🤖 Dla AI/odtworzenia:**
+- **[RECREATION_PROMPT.md](RECREATION_PROMPT.md)** - Prompt do odtworzenia projektu
 
 ## 📞 Wsparcie
 
-W przypadku problemów lub pytań, skontaktuj się z zespołem deweloperskim lub otwórz issue w repozytorium.
+W przypadku problemów lub pytań:
+1. Sprawdź odpowiednią dokumentację powyżej
+2. Przejrzyj **[DOCUMENTATION_GUIDE.md](DOCUMENTATION_GUIDE.md)** dla nawigacji
+3. Skontaktuj się z zespołem deweloperskim lub otwórz issue w repozytorium
 
 ---
 

@@ -1,0 +1,397 @@
+# 🏗️ ConaLunch - System Architecture & API Integration
+
+This document provides a comprehensive overview of the ConaLunch system architecture, showing how the Next.js application integrates with Supabase, Stripe, and is deployed on Vercel.
+
+## 🎯 System Overview
+
+ConaLunch is a modern restaurant ordering system built with:
+- **Frontend**: Next.js 15 with TypeScript and Tailwind CSS
+- **Backend**: Supabase PostgreSQL database with Row Level Security
+- **Payments**: Stripe API integration with multiple payment methods
+- **Hosting**: Vercel platform with automatic deployments
+- **Real-time**: Supabase real-time capabilities for live updates
+
+## 🏛️ Architecture Diagram
+
+```mermaid
+graph TB
+    subgraph "User Interface"
+        UI[Next.js Frontend<br/>React Components]
+        Mobile[Mobile Browser]
+        Desktop[Desktop Browser]
+    end
+    
+    subgraph "Vercel Platform"
+        App[ConaLunch App<br/>Next.js 15]
+        API[API Routes<br/>/api/orders<br/>/api/menu]
+        ServerActions[Server Actions<br/>fetch-client-secret<br/>createOrderWithPayment]
+    end
+    
+    subgraph "Supabase Backend"
+        DB[(PostgreSQL Database)]
+        Auth[Supabase Auth]
+        RLS[Row Level Security]
+        
+        subgraph "Database Tables"
+            Customers[customers]
+            Orders[orders]
+            MenuItems[menu_items]
+            OrderItems[order_items]
+            Payments[payments]
+            OrderEvents[order_events]
+        end
+    end
+    
+    subgraph "Stripe Payment Gateway"
+        StripeAPI[Stripe API]
+        PaymentIntents[Payment Intents]
+        Webhooks[Webhooks]
+        PaymentMethods[Payment Methods]
+        
+        subgraph "Stripe Payment Methods"
+            StripeApplePay[Apple Pay via Stripe]
+            StripeGooglePay[Google Pay via Stripe]
+            StripeBLIK[BLIK via Stripe]
+            StripeCard[Card Payments]
+        end
+    end
+    
+    Mobile --> UI
+    Desktop --> UI
+    UI --> App
+    
+    App --> API
+    App --> ServerActions
+    
+    API --> DB
+    ServerActions --> DB
+    ServerActions --> StripeAPI
+    
+    StripeAPI --> PaymentIntents
+    StripeAPI --> PaymentMethods
+    StripeAPI --> Webhooks
+    
+    PaymentMethods --> StripeApplePay
+    PaymentMethods --> StripeGooglePay
+    PaymentMethods --> StripeBLIK
+    PaymentMethods --> StripeCard
+    
+    UI --> StripeApplePay
+    UI --> StripeGooglePay
+    UI --> StripeBLIK
+    UI --> StripeCard
+    
+    DB --> Customers
+    DB --> Orders
+    DB --> MenuItems
+    DB --> OrderItems
+    DB --> Payments
+    DB --> OrderEvents
+    
+    Orders --> OrderItems
+    Orders --> Payments
+    Orders --> Customers
+    OrderItems --> MenuItems
+```
+
+## 🔄 Data Flow & API Integration
+
+### Order Processing Flow
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant F as Frontend
+    participant V as Vercel API
+    participant S as Supabase
+    participant ST as Stripe
+    
+    Note over U,ST: Order Flow with Payment Integration
+    
+    U->>F: Select menu items
+    F->>V: GET /api/menu
+    V->>S: Query menu_items table
+    S-->>V: Return menu data
+    V-->>F: Menu items response
+    
+    U->>F: Fill order form
+    U->>F: Submit order
+    
+    F->>V: POST createOrderWithPayment()
+    Note over V: Server Action
+    
+    V->>S: Create customer record
+    S-->>V: Customer ID
+    
+    V->>S: Create order record
+    S-->>V: Order ID
+    
+    V->>S: Create order_items
+    S-->>V: Order items saved
+    
+    Note over V,ST: All payments processed through Stripe
+    
+    V->>ST: Create PaymentIntent with payment method
+    ST-->>V: Client Secret
+    V->>S: Create payment record with Stripe reference
+    
+    alt Card Payment
+        F->>ST: Process card payment
+    else Apple Pay
+        F->>ST: Process Apple Pay via Stripe
+    else Google Pay
+        F->>ST: Process Google Pay via Stripe
+    else BLIK
+        F->>ST: Process BLIK via Stripe
+    end
+    
+    ST-->>F: Payment confirmation
+    F->>V: Update payment status
+    V->>S: Update payment & order status
+    
+    V->>S: Log order events
+    V-->>F: Order confirmation
+    F-->>U: Success message
+    
+    Note over S: Database triggers<br/>automatically log events
+```
+
+## 🔌 API Integration Details
+
+### 1. Supabase Integration
+
+**Configuration**: `lib/supabase.ts`
+```typescript
+// Two clients for different access levels
+export const supabase = createClient<Database>(url, anonKey)      // Public operations
+export const supabaseAdmin = createClient<Database>(url, serviceKey) // Admin operations
+```
+
+**Service Layer**: `lib/order-service.ts`
+```typescript
+export class OrderService {
+  static async createOrder(orderData: OrderFormData): Promise<CreateOrderResponse>
+  static async getMenuItems(): Promise<MenuItem[]>
+  static async createPayment(paymentData: PaymentInsert): Promise<void>
+  static async updatePaymentStatus(orderId: string, status: PaymentStatus): Promise<void>
+}
+```
+
+### 2. Stripe Integration
+
+**Configuration**: `lib/stripe.ts`
+```typescript
+// Conditional Stripe client initialization
+export const stripe = isStripeConfigured 
+  ? new Stripe(stripeSecretKey!, { apiVersion: "2024-06-20" })
+  : mockStripeClient
+```
+
+**Server Actions**: `actions/fetch-client-secret.ts`
+```typescript
+// Creates PaymentIntent for ALL payment methods via Stripe
+export async function createOrderWithPayment(
+  orderData: OrderFormData, 
+  paymentProvider: 'apple' | 'google' | 'blik' | 'card'
+) {
+  // All payment methods now create Stripe PaymentIntent
+  const paymentIntent = await stripe.paymentIntents.create({
+    amount: Math.round(orderData.totalAmount * 100),
+    currency: 'pln',
+    payment_method_types: getStripePaymentMethods(paymentProvider),
+    metadata: { order_id: orderId }
+  })
+}
+```
+
+### 3. Vercel API Routes
+
+**Menu API**: `app/api/menu/route.ts`
+- `GET /api/menu` - Fetches available menu items from Supabase
+
+**Orders API**: `app/api/orders/route.ts`
+- `POST /api/orders` - Creates new order with validation
+- `GET /api/orders?id={orderId}` - Retrieves order details
+
+## 🗄️ Database Schema
+
+### Core Tables
+
+```sql
+-- Customer information
+customers (
+  id UUID PRIMARY KEY,
+  name TEXT,
+  phone TEXT,
+  email TEXT,
+  created_at TIMESTAMP
+)
+
+-- Menu items
+menu_items (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  description TEXT,
+  price DECIMAL(10,2) NOT NULL,
+  available BOOLEAN DEFAULT true
+)
+
+-- Orders
+orders (
+  id UUID PRIMARY KEY,
+  customer_id UUID REFERENCES customers(id),
+  status order_status DEFAULT 'pending',
+  total_amount DECIMAL(10,2) NOT NULL,
+  order_date DATE NOT NULL,
+  pickup_time TIME NOT NULL,
+  method fulfillment_method NOT NULL,
+  delivery_address JSONB,
+  notes TEXT,
+  -- Timestamp tracking
+  order_placed_at TIMESTAMP,
+  payment_initiated_at TIMESTAMP,
+  payment_completed_at TIMESTAMP,
+  confirmed_at TIMESTAMP,
+  ready_at TIMESTAMP,
+  completed_at TIMESTAMP
+)
+
+-- Order items (what was ordered)
+order_items (
+  id UUID PRIMARY KEY,
+  order_id UUID REFERENCES orders(id),
+  menu_item_id TEXT REFERENCES menu_items(id),
+  quantity INTEGER NOT NULL,
+  unit_price DECIMAL(10,2) NOT NULL
+)
+
+-- Payment tracking
+payments (
+  id UUID PRIMARY KEY,
+  order_id UUID REFERENCES orders(id),
+  payment_provider TEXT NOT NULL,
+  amount DECIMAL(10,2) NOT NULL,
+  payment_status payment_status DEFAULT 'pending',
+  stripe_payment_intent_id TEXT,
+  initiated_at TIMESTAMP DEFAULT NOW(),
+  completed_at TIMESTAMP,
+  failed_at TIMESTAMP
+)
+
+-- Audit trail
+order_events (
+  id UUID PRIMARY KEY,
+  order_id UUID REFERENCES orders(id),
+  event_type TEXT NOT NULL,
+  event_timestamp TIMESTAMP DEFAULT NOW(),
+  event_data JSONB,
+  user_agent TEXT,
+  ip_address INET
+)
+```
+
+## 🔐 Security & Configuration
+
+### Environment Variables
+
+**Supabase Configuration**:
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://project-ref.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+SUPABASE_SERVICE_ROLE_KEY=eyJ...
+```
+
+**Stripe Configuration**:
+```env
+STRIPE_SECRET_KEY=sk_test_...
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
+```
+
+**Application Settings**:
+```env
+TEST_MODE=true
+```
+
+### Row Level Security (RLS)
+
+- **menu_items**: Public read access
+- **customers**: Users can only access their own data
+- **orders**: Customers can only see their orders
+- **payments**: Linked to order permissions
+- **order_events**: Admin access only
+
+## 🚀 Deployment Pipeline
+
+### Vercel Integration
+
+1. **GitHub Integration**: Automatic deployments on push
+2. **Environment Variables**: Configured in Vercel Dashboard
+3. **Build Process**: Next.js automatic optimization
+4. **CDN Distribution**: Global edge network
+
+### Database Setup
+
+1. **Schema Deployment**: SQL scripts in `supabase/` directory
+2. **Migrations**: Version-controlled schema changes
+3. **Seeding**: Initial menu items via SQL
+
+## 📊 Monitoring & Analytics
+
+### Database Events
+
+- **Unified Payment Gateway**: All payment methods processed through Stripe
+- **Payment Method Support**: Card, Apple Pay, Google Pay, BLIK via Stripe
+- **Automatic Logging**: Database triggers log all payment events
+- **Timestamp Tracking**: Precise timing for each payment stage
+- **Stripe Integration**: Complete audit trail with Stripe PaymentIntent IDs
+
+### Application Monitoring
+
+- **Vercel Analytics**: Page performance and user engagement
+- **Supabase Dashboard**: Database performance and API usage
+- **Stripe Dashboard**: Payment processing metrics
+
+## 🔧 Development Workflow
+
+### Local Development
+
+1. **Environment Setup**: Copy environment variables
+2. **Database**: Connect to Supabase project or use local instance
+3. **Payment Testing**: Use Stripe test mode with test cards
+
+### Testing Strategy
+
+- **Unit Tests**: Component and utility function testing
+- **Integration Tests**: API route testing with test database
+- **Payment Testing**: Stripe test cards and webhook simulation
+
+## 🎯 Key Features
+
+### Real-time Capabilities
+
+- **Order Status Updates**: Live updates via Supabase subscriptions
+- **Restaurant Dashboard**: Real-time order management
+- **Customer Notifications**: Live order status changes
+
+### Performance Optimizations
+
+- **Database Indexing**: Optimized queries for order lookup
+- **CDN Caching**: Static assets served via Vercel Edge
+- **Code Splitting**: Lazy loading of payment components
+- **Image Optimization**: Next.js automatic image optimization
+
+## 📈 Scalability Considerations
+
+### Database Scaling
+
+- **Connection Pooling**: Supabase handles connection management
+- **Read Replicas**: For high-read scenarios
+- **Partitioning**: Order tables can be partitioned by date
+
+### Application Scaling
+
+- **Serverless Functions**: Vercel Edge Functions for global distribution
+- **Caching Strategy**: Redis caching for menu items and frequent queries
+- **Load Balancing**: Automatic via Vercel platform
+
+This architecture provides a robust, scalable foundation for the ConaLunch ordering system with clear separation of concerns and modern development practices.

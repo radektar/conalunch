@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Payment Architecture**: All payment methods (Apple Pay, Google Pay, BLIK, Card) now process through Stripe Payment Gateway
+- **Unified Payment Processing**: Centralized payment handling via Stripe PaymentIntents for improved security and reliability
+- **Documentation Updates**: Updated architecture diagrams and documentation to reflect Stripe-centric payment approach
+
+### Added
+- **Stripe Payment Element Integration**: Replaced simulated payments with real Stripe Payment Element
+- **Dynamic Payment Method Types**: Server actions now specify appropriate payment method types for each provider
+- **Enhanced Payment UI**: Payment modal now shows provider-specific titles (Apple Pay, Google Pay, BLIK, Card)
+- **Complete Stripe Integration**: All payments now create PaymentIntents with proper metadata and database linking
+
+### Technical Implementation
+- **Server Actions**: Updated `createOrderWithPayment` to create PaymentIntents for all providers
+- **Frontend Logic**: Modified payment flow to use Stripe for all payment methods
+- **Payment Component**: Enhanced Stripe Payment Element to accept clientSecret and paymentProvider props
+- **Database Integration**: All payments now have Stripe PaymentIntent IDs for complete audit trail
+
 ## [1.1.1] - 2025-08-20
 
 ### Fixed

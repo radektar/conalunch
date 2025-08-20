@@ -70,27 +70,27 @@ function CheckoutForm({ amount, onSuccess, onError }: CheckoutFormProps) {
 
 interface StripePaymentElementProps {
   amount: number
+  clientSecret: string
+  paymentProvider: string
   onClose: () => void
   onSuccess: () => void
 }
 
-export default function StripePaymentElement({ amount, onClose, onSuccess }: StripePaymentElementProps) {
-  const [clientSecret, setClientSecret] = useState<string>("")
+export default function StripePaymentElement({ 
+  amount, 
+  clientSecret, 
+  paymentProvider, 
+  onClose, 
+  onSuccess 
+}: StripePaymentElementProps) {
   const [error, setError] = useState<string>("")
 
+  // No need to fetch client secret anymore - it's passed as prop
   useEffect(() => {
-    const getClientSecret = async () => {
-      try {
-        const secret = await fetchClientSecret(amount)
-        setClientSecret(secret)
-      } catch (error) {
-        console.error("Error fetching client secret:", error)
-        setError("Błąd podczas inicjalizacji płatności")
-      }
+    if (!clientSecret) {
+      setError("Błąd podczas inicjalizacji płatności - brak client secret")
     }
-
-    getClientSecret()
-  }, [amount])
+  }, [clientSecret])
 
   const options = {
     clientSecret,
@@ -115,7 +115,12 @@ export default function StripePaymentElement({ amount, onClose, onSuccess }: Str
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg w-full max-w-md max-h-[90vh] overflow-auto">
         <div className="p-4 border-b flex justify-between items-center">
-          <h2 className="text-lg font-semibold">Płatność kartą</h2>
+          <h2 className="text-lg font-semibold">
+            {paymentProvider === 'apple' && 'Płatność Apple Pay'}
+            {paymentProvider === 'google' && 'Płatność Google Pay'}
+            {paymentProvider === 'blik' && 'Płatność BLIK'}
+            {paymentProvider === 'stripe' && 'Płatność kartą'}
+          </h2>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-700 text-xl font-bold">
             ×
           </button>

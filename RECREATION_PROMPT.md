@@ -36,11 +36,11 @@ Stwórz kompletną aplikację webową do zamawiania lunchy online dla restauracj
 - **Na miejscu**: wybór godziny rezerwacji stolika  
 - **Dostawa**: wybór godziny + kompletny formularz adresowy (ulica, numer domu, mieszkanie, kod pocztowy, miasto)
 
-### 4. Płatności
-- Apple Pay (z Payment Request API)
-- Google Pay (z Payment Request API)
-- BLIK (symulacja)
-- Płatność kartą (custom formularz Stripe)
+### 4. Płatności (wszystkie przez Stripe)
+- Apple Pay (przez Stripe Payment Gateway)
+- Google Pay (przez Stripe Payment Gateway)
+- BLIK (przez Stripe Payment Gateway)
+- Płatność kartą (przez Stripe Payment Gateway)
 
 ### 5. UI/UX
 - Sticky header z logo restauracji i datą
@@ -71,8 +71,9 @@ Stwórz kompletną aplikację webową do zamawiania lunchy online dla restauracj
 - Aktualizacja co sekundę
 
 ## Integracja Stripe:
-- Server Action: fetchClientSecret
-- PaymentIntent zamiast Checkout Session
+- Server Action: fetchClientSecret dla wszystkich metod płatności
+- PaymentIntent dla Card, Apple Pay, Google Pay, BLIK
+- Unified payment processing przez Stripe Gateway
 - Obsługa błędów iframe (permissions policy)
 - Fallback dla środowiska testowego
 
@@ -144,7 +145,9 @@ Stwórz komponent React TypeScript QuantityStepper z:
 
 ### Jeśli potrzebujesz tylko płatności:
 \`\`\`
-Stwórz modal płatności Stripe z:
+Stwórz unified payment system Stripe z:
+- Obsługą wszystkich metod płatności (Card, Apple Pay, Google Pay, BLIK)
+- PaymentIntent API dla każdej metody
 - Formularzem karty (numer, data, CVC, imię)
 - Formatowaniem numeru karty (spacje co 4 cyfry)
 - Formatowaniem daty (MM/RR)

@@ -3,7 +3,25 @@
 import { headers } from "next/headers"
 import { stripe, isStripeConfigured } from "../lib/stripe"
 import { OrderService } from "@/lib/order-service"
-import type { OrderFormData } from "@/types/order.types"
+import type { OrderFormData, PaymentProvider } from "@/types/order.types"
+
+/**
+ * Get Stripe payment method types based on payment provider
+ */
+function getPaymentMethodTypes(provider: PaymentProvider): string[] {
+  switch (provider) {
+    case 'apple': 
+      return ['card'] // Apple Pay uses card payment method through Stripe
+    case 'google': 
+      return ['card'] // Google Pay uses card payment method through Stripe
+    case 'blik': 
+      return ['blik'] // BLIK specific payment method (if available in region)
+    case 'stripe': 
+      return ['card'] // Regular card payment
+    default: 
+      return ['card']
+  }
+}
 
 export async function fetchClientSecret(amount: number, currency = "pln") {
   try {
@@ -28,9 +46,13 @@ export async function fetchClientSecret(amount: number, currency = "pln") {
 
 export async function createOrderWithPayment(
   orderData: OrderFormData, 
-  paymentProvider: 'apple' | 'google' | 'blik' | 'stripe'
+  paymentProvider: PaymentProvider
 ) {
   try {
+    if (!isStripeConfigured) {
+      throw new Error('Stripe not configured. Please set up Stripe keys.')
+    }
+
     // Create order in database
     const orderResult = await OrderService.createOrder(orderData)
     
@@ -40,49 +62,32 @@ export async function createOrderWithPayment(
 
     const orderId = orderResult.order.id
 
-    if (paymentProvider === 'stripe') {
-      if (!isStripeConfigured) {
-        throw new Error('Stripe not configured. Please set up Stripe keys.')
-      }
-      
-      // Create Stripe PaymentIntent
-      const paymentIntent = await stripe.paymentIntents.create({
-        amount: Math.round(orderData.totalAmount * 100),
-        currency: 'pln',
-        metadata: {
-          order_id: orderId,
-          order_type: "lunch_order",
-          restaurant: "Restauracja Cechowa",
-        },
-      })
+    // ALL payment methods now create Stripe PaymentIntent
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount: Math.round(orderData.totalAmount * 100),
+      currency: 'pln',
+      payment_method_types: getPaymentMethodTypes(paymentProvider),
+      metadata: {
+        order_id: orderId,
+        order_type: "lunch_order",
+        restaurant: "Restauracja Cechowa",
+        payment_provider: paymentProvider,
+      },
+    })
 
-      // Create payment record in database
-      await OrderService.createPayment({
-        orderId,
-        paymentProvider: 'stripe',
-        amount: orderData.totalAmount,
-        stripePaymentIntentId: paymentIntent.id,
-      })
+    // Create payment record in database with Stripe reference
+    await OrderService.createPayment({
+      orderId,
+      paymentProvider,
+      amount: orderData.totalAmount,
+      stripePaymentIntentId: paymentIntent.id,
+    })
 
-      return {
-        success: true,
-        orderId,
-        clientSecret: paymentIntent.client_secret
-      }
-    } else {
-      // For other payment methods (Apple Pay, Google Pay, BLIK)
-      // Create payment record without Stripe
-      await OrderService.createPayment({
-        orderId,
-        paymentProvider,
-        amount: orderData.totalAmount,
-      })
-
-      return {
-        success: true,
-        orderId,
-        clientSecret: null
-      }
+    return {
+      success: true,
+      orderId,
+      clientSecret: paymentIntent.client_secret,
+      paymentProvider
     }
   } catch (error) {
     console.error("Error creating order with payment:", error)
