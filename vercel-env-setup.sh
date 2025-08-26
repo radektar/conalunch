@@ -16,6 +16,7 @@ fi
 echo "📝 This script will help you set up environment variables for:"
 echo "- Supabase database connection"
 echo "- Stripe payment processing"
+echo "- Resend email service"
 echo ""
 
 # Function to set environment variable
@@ -57,6 +58,14 @@ set_env_var "STRIPE_SECRET_KEY" "Stripe Secret Key (SECRET)" true
 set_env_var "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY" "Stripe Publishable Key" false
 
 echo ""
+echo "📧 RESEND EMAIL CONFIGURATION"
+echo "Get these from: https://resend.com/api-keys"
+echo ""
+
+set_env_var "RESEND_API_KEY" "Resend API Key (SECRET)" true
+set_env_var "RESEND_FROM_EMAIL" "From Email Address (e.g., ConaLunch <noreply@yourdomain.com>)" false
+
+echo ""
 echo "⚙️ APPLICATION CONFIGURATION"
 echo ""
 
@@ -78,3 +87,4 @@ echo "🔗 Useful links:"
 echo "- Vercel Dashboard: https://vercel.com/dashboard"
 echo "- Supabase Dashboard: https://supabase.com/dashboard"
 echo "- Stripe Dashboard: https://dashboard.stripe.com"
+echo "- Resend Dashboard: https://resend.com/dashboard"

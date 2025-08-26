@@ -125,6 +125,7 @@ ConaLunch Documentation
 - **Environment Variables**: Referenced in multiple setup guides
 - **Database Schema**: Detailed in `ARCHITECTURE.md`, setup in `SUPABASE_SETUP.md`
 - **Payment Integration**: Architecture in `ARCHITECTURE.md`, setup in deployment guides
+- **Email Service Integration**: Resend setup in deployment guides, templates in codebase
 - **API Endpoints**: Documented in `ARCHITECTURE.md`
 
 ## 🏷️ Document Tags

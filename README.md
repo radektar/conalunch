@@ -72,6 +72,13 @@ ConaLunch to kompletny system zamówień zintegrowany z nowoczesnymi platformami
 - **BLIK via Stripe** - Obsługa BLIK przez Stripe
 - **Webhook handling** - Automatyczne aktualizacje statusów płatności
 
+### Email & Komunikacja
+- **Resend Email Service** - Profesjonalna wysyłka powiadomień email
+- **Automated Order Confirmations** - Automatyczne potwierdzenia zamówień
+- **Email Templates** - Responsywne szablony HTML z brandingiem
+- **Order Status Notifications** - Powiadomienia o zmianie statusu zamówienia
+- **Customer Communication** - Zbieranie kontaktów klientów (email/telefon)
+
 ### Deployment & DevOps
 - **Vercel** - Hosting i CI/CD
 - **Environment Variables** - Bezpieczne zarządzanie kluczami API
@@ -98,8 +105,21 @@ npm run dev
 ### Wymagane Zmienne Środowiskowe
 
 \`\`\`env
+# Stripe Payment Gateway
 STRIPE_SECRET_KEY=sk_test_...
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
+
+# Supabase Database
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+SUPABASE_SERVICE_ROLE_KEY=eyJ...
+
+# Resend Email Service
+RESEND_API_KEY=re_...
+RESEND_FROM_EMAIL=ConaLunch <noreply@yourdomain.com>
+
+# Application Settings
+TEST_MODE=true
 \`\`\`
 
 ## 📋 Struktura Projektu
@@ -115,7 +135,10 @@ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
 │   ├── quantity-stepper.tsx # Stepper ilości
 │   └── simple-stripe-checkout.tsx # Formularz płatności
 ├── lib/
-│   └── stripe.ts           # Konfiguracja Stripe
+│   ├── stripe.ts           # Konfiguracja Stripe
+│   ├── supabase.ts         # Konfiguracja Supabase
+│   ├── order-service.ts    # Serwis do obsługi zamówień
+│   └── notification-service.ts # Serwis powiadomień email
 └── actions/
     └── fetch-client-secret.ts # Server Actions
 \`\`\`
@@ -130,6 +153,12 @@ Modal z formularzem płatności kartą, obsługujący formatowanie numeru karty 
 
 ### useLunchAvailability Hook
 Custom hook zarządzający logiką dostępności zamówień i odliczaniem czasu.
+
+### OrderService
+Serwis do obsługi wszystkich operacji związanych z zamówieniami w bazie danych.
+
+### NotificationService
+Serwis do wysyłania powiadomień email przez Resend z profesjonalnymi szablonami HTML.
 
 ## 🔧 Konfiguracja
 

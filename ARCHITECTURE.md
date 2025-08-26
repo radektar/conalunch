@@ -1,6 +1,6 @@
 # 🏗️ ConaLunch - System Architecture & API Integration
 
-This document provides a comprehensive overview of the ConaLunch system architecture, showing how the Next.js application integrates with Supabase, Stripe, and is deployed on Vercel.
+This document provides a comprehensive overview of the ConaLunch system architecture, showing how the Next.js application integrates with Supabase, Stripe, Resend, and is deployed on Vercel.
 
 ## 🎯 System Overview
 
@@ -8,6 +8,7 @@ ConaLunch is a modern restaurant ordering system built with:
 - **Frontend**: Next.js 15 with TypeScript and Tailwind CSS
 - **Backend**: Supabase PostgreSQL database with Row Level Security
 - **Payments**: Stripe API integration with multiple payment methods
+- **Email Service**: Resend API for automated order notifications
 - **Hosting**: Vercel platform with automatic deployments
 - **Real-time**: Supabase real-time capabilities for live updates
 
@@ -56,6 +57,13 @@ graph TB
         end
     end
     
+    subgraph "Resend Email Service"
+        ResendAPI[Resend API]
+        EmailTemplates[Email Templates]
+        OrderConfirmations[Order Confirmations]
+        StatusUpdates[Status Updates]
+    end
+    
     Mobile --> UI
     Desktop --> UI
     UI --> App
@@ -66,10 +74,15 @@ graph TB
     API --> DB
     ServerActions --> DB
     ServerActions --> StripeAPI
+    Webhooks --> ResendAPI
     
     StripeAPI --> PaymentIntents
     StripeAPI --> PaymentMethods
     StripeAPI --> Webhooks
+    
+    ResendAPI --> EmailTemplates
+    ResendAPI --> OrderConfirmations
+    ResendAPI --> StatusUpdates
     
     PaymentMethods --> StripeApplePay
     PaymentMethods --> StripeGooglePay
@@ -204,7 +217,39 @@ export async function createOrderWithPayment(
 }
 ```
 
-### 3. Vercel API Routes
+### 3. Resend Email Integration
+
+**Configuration**: `lib/notification-service.ts`
+```typescript
+// Conditional Resend client initialization
+const isResendConfigured = process.env.RESEND_API_KEY && 
+  process.env.RESEND_API_KEY !== "re_..." && 
+  process.env.RESEND_API_KEY.length > 10
+
+const resend = isResendConfigured ? new Resend(process.env.RESEND_API_KEY!) : null
+```
+
+**Email Service**: `lib/notification-service.ts`
+```typescript
+export class NotificationService {
+  static async sendOrderConfirmation(order: OrderWithItems, customerEmail: string)
+  static async sendOrderStatusUpdate(order: OrderWithItems, customerEmail: string, newStatus: string)
+  private static generateOrderConfirmationHtml(order: OrderWithItems): string
+  private static generateStatusUpdateHtml(order: OrderWithItems, newStatus: string): string
+}
+```
+
+**Webhook Integration**: `app/api/webhooks/stripe/route.ts`
+```typescript
+// After payment success, automatically send confirmation email
+case 'payment_intent.succeeded':
+  const order = await OrderService.getOrderWithItems(paymentIntent.metadata.order_id)
+  if (order && order.customer?.email) {
+    await NotificationService.sendOrderConfirmation(order, order.customer.email)
+  }
+```
+
+### 4. Vercel API Routes
 
 **Menu API**: `app/api/menu/route.ts`
 - `GET /api/menu` - Fetches available menu items from Supabase
@@ -305,6 +350,12 @@ SUPABASE_SERVICE_ROLE_KEY=eyJ...
 ```env
 STRIPE_SECRET_KEY=sk_test_...
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
+```
+
+**Resend Email Configuration**:
+```env
+RESEND_API_KEY=re_...
+RESEND_FROM_EMAIL=ConaLunch <noreply@yourdomain.com>
 ```
 
 **Application Settings**:
