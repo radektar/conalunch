@@ -87,8 +87,47 @@ function formatPolishDate(d?: Date) {
   }).format(d)
 }
 
-function validateOrder() {
-  // Placeholder for order validation logic
+function validateOrder(customerInfo: { email: string; phone: string }, toast: any) {
+  if (!customerInfo.email) {
+    toast({
+      title: "Brak adresu email",
+      description: "Email jest wymagany do wysyłania potwierdzeń zamówienia",
+      variant: "destructive"
+    })
+    return false
+  }
+  
+  if (!customerInfo.phone) {
+    toast({
+      title: "Brak numeru telefonu", 
+      description: "Numer telefonu jest wymagany do kontaktu w sprawie zamówienia",
+      variant: "destructive"
+    })
+    return false
+  }
+  
+  // Basic email validation
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  if (!emailRegex.test(customerInfo.email)) {
+    toast({
+      title: "Nieprawidłowy email",
+      description: "Podaj poprawny adres email",
+      variant: "destructive"
+    })
+    return false
+  }
+  
+  // Basic phone validation (Polish format)
+  const phoneRegex = /^(\+48\s?)?(\d{3}\s?\d{3}\s?\d{3}|\d{9})$/
+  if (!phoneRegex.test(customerInfo.phone.replace(/\s/g, ''))) {
+    toast({
+      title: "Nieprawidłowy numer telefonu",
+      description: "Podaj poprawny numer telefonu (9 cyfr lub +48...)",
+      variant: "destructive"
+    })
+    return false
+  }
+  
   return true
 }
 
@@ -121,6 +160,12 @@ export default function Page() {
   // Zamów na inny dzień
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined)
 
+  // Customer contact information
+  const [customerInfo, setCustomerInfo] = useState({
+    email: '',
+    phone: ''
+  })
+
   // Zaktualizowane dania
   const dish1 = {
     id: "dish-1",
@@ -143,7 +188,7 @@ export default function Page() {
   async function handlePay(provider: PaymentProvider) {
     console.log("🔥 handlePay wywołane z:", provider)
 
-    if (!validateOrder()) {
+    if (!validateOrder(customerInfo, toast)) {
       console.log("❌ Walidacja nie przeszła")
       return
     }
@@ -180,7 +225,11 @@ export default function Page() {
           apartmentNumber: address.apartmentNumber,
           postalCode: address.postalCode,
           city: address.city
-        } : undefined
+        } : undefined,
+        customerInfo: {
+          email: customerInfo.email,
+          phone: customerInfo.phone
+        }
       }
 
       // Create order with payment
@@ -261,6 +310,10 @@ export default function Page() {
         apartmentNumber: "",
         postalCode: "",
         city: "",
+      })
+      setCustomerInfo({
+        email: "",
+        phone: ""
       })
       setSelectedDate(undefined)
       setCurrentOrderId(null)
@@ -557,6 +610,50 @@ export default function Page() {
                 )
               })}
             </RadioGroup>
+          </CardContent>
+        </Card>
+
+        {/* Customer Contact Information */}
+        <Card className="border-0 shadow-sm ring-1 ring-gray-200/50">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-lg font-semibold text-gray-900">Dane kontaktowe</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <Label htmlFor="customer-email" className="text-sm font-medium text-gray-700">
+                Adres email *
+              </Label>
+              <Input
+                id="customer-email"
+                type="email"
+                placeholder="np. jan.kowalski@example.com"
+                value={customerInfo.email}
+                onChange={(e) => setCustomerInfo(prev => ({ ...prev, email: e.target.value }))}
+                className="mt-1 w-full"
+                required
+              />
+              <div className="text-xs text-gray-500 mt-1">
+                Na ten email otrzymasz potwierdzenie zamówienia
+              </div>
+            </div>
+            
+            <div>
+              <Label htmlFor="customer-phone" className="text-sm font-medium text-gray-700">
+                Numer telefonu *
+              </Label>
+              <Input
+                id="customer-phone"
+                type="tel"
+                placeholder="np. 123 456 789 lub +48 123 456 789"
+                value={customerInfo.phone}
+                onChange={(e) => setCustomerInfo(prev => ({ ...prev, phone: e.target.value }))}
+                className="mt-1 w-full"
+                required
+              />
+              <div className="text-xs text-gray-500 mt-1">
+                Skontaktujemy się w razie potrzeby
+              </div>
+            </div>
           </CardContent>
         </Card>
 

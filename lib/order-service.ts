@@ -69,7 +69,10 @@ export class OrderService {
     lastName?: string
   }): Promise<string | null> {
     try {
+      console.log('🔍 upsertCustomer called with:', customerData)
+      
       if (!customerData.email && !customerData.phone) {
+        console.log('❌ No email or phone provided, returning null')
         return null // Anonymous order
       }
 
@@ -79,34 +82,49 @@ export class OrderService {
         first_name: customerData.firstName || null,
         last_name: customerData.lastName || null,
       }
+      console.log('📝 Customer insert data:', customerInsert)
 
       // Try to find existing customer
       let existingCustomer = null
       if (customerData.email) {
-        const { data } = await supabase
+        console.log('🔍 Searching for existing customer with email:', customerData.email)
+        const { data, error: searchError } = await supabase
           .from('customers')
           .select('id')
           .eq('email', customerData.email)
           .single()
         
+        if (searchError) {
+          console.log('ℹ️ No existing customer found (expected for new customers):', searchError.message)
+        } else {
+          console.log('✅ Found existing customer:', data)
+        }
+        
         existingCustomer = data
       }
 
       if (existingCustomer) {
+        console.log('🔄 Returning existing customer ID:', existingCustomer.id)
         return existingCustomer.id
       }
 
       // Create new customer
+      console.log('➕ Creating new customer with data:', customerInsert)
       const { data, error } = await supabase
         .from('customers')
         .insert(customerInsert)
         .select('id')
         .single()
 
-      if (error) throw error
+      if (error) {
+        console.error('❌ Error creating customer:', error)
+        throw error
+      }
+      
+      console.log('✅ Customer created successfully:', data)
       return data?.id || null
     } catch (error) {
-      console.error('Error upserting customer:', error)
+      console.error('💥 Error in upsertCustomer:', error)
       return null
     }
   }
@@ -142,9 +160,11 @@ export class OrderService {
       }
 
       // Create customer if provided
+      console.log('Customer info provided:', orderData.customerInfo)
       const customerId = orderData.customerInfo 
         ? await this.upsertCustomer(orderData.customerInfo)
         : null
+      console.log('Customer ID created/found:', customerId)
 
       // Prepare order data
       const orderInsert: OrderInsert = {
@@ -166,13 +186,18 @@ export class OrderService {
       }
 
       // Create order
+      console.log('Creating order with data:', orderInsert)
       const { data: order, error: orderError } = await supabase
         .from('orders')
         .insert(orderInsert)
         .select()
         .single()
 
-      if (orderError) throw orderError
+      if (orderError) {
+        console.error('Order creation error:', orderError)
+        throw orderError
+      }
+      console.log('Order created successfully:', order)
 
       // Create order items
       const orderItems: OrderItemInsert[] = orderData.items.map(item => ({
@@ -183,11 +208,16 @@ export class OrderService {
         total_price: item.quantity * item.unitPrice,
       }))
 
+      console.log('Creating order items:', orderItems)
+
       const { error: itemsError } = await supabase
         .from('order_items')
         .insert(orderItems)
 
-      if (itemsError) throw itemsError
+      if (itemsError) {
+        console.error('Order items error:', itemsError)
+        throw itemsError
+      }
 
       return { success: true, order }
     } catch (error) {
@@ -303,6 +333,13 @@ export class OrderService {
         .from('orders')
         .select(`
           *,
+          customer:customers (
+            id,
+            email,
+            phone,
+            first_name,
+            last_name
+          ),
           order_items (
             *,
             menu_item:menu_items (*)
@@ -329,13 +366,20 @@ export class OrderService {
         .from('orders')
         .select(`
           *,
+          customer:customers!inner (
+            id,
+            email,
+            phone,
+            first_name,
+            last_name
+          ),
           order_items (
             *,
             menu_item:menu_items (*)
           ),
           payment:payments (*)
         `)
-        .eq('customers.email', customerEmail)
+        .eq('customer.email', customerEmail)
         .order('created_at', { ascending: false })
 
       if (error) throw error

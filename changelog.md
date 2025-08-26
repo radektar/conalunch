@@ -7,6 +7,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] - 2025-08-26
+
+### Fixed
+- **Vercel Deployment Environment**: Resolved invalid URL errors in Vercel build caused by missing environment variables
+- **Stripe Configuration Validation**: Enhanced conditional Stripe initialization to prevent authentication errors in production
+- **Database Connection Stability**: Verified and tested Supabase database integration with proper customer ID handling
+- **Payment Flow Reliability**: Confirmed all payment methods work correctly with database persistence
+
+### Enhanced
+- **Environment Setup**: Created comprehensive Vercel environment variable setup guide and automation scripts
+- **Deployment Configuration**: Improved Vercel deployment configuration with proper environment handling
+- **Error Handling**: Better error messages and graceful fallbacks for missing configuration
+- **Local Development**: Verified complete local development workflow with database integration
+
+### Technical
+- **Vercel Environment Setup**: Added `vercel-env-setup.sh` script for automated environment variable configuration
+- **Build Process**: Fixed production build issues related to environment variable validation
+- **Database Schema**: Confirmed proper database triggers and event logging functionality
+- **Customer Management**: Verified customer creation and order linking works correctly
+
+## [1.3.0] - 2025-08-26
+
+### Added
+- **Customer Contact Collection**: Added email and phone number fields to order form with validation
+- **Email Notification System**: Integrated Resend service for automated email notifications
+- **Order Confirmation Emails**: Customers receive professional HTML email confirmations after successful payment
+- **Order Status Updates**: Infrastructure for sending email notifications when order status changes
+- **Beautiful Email Templates**: Mobile-responsive HTML email templates with branding and order details
+
+### Enhanced
+- **Order Form Validation**: Added comprehensive validation for customer contact information with Polish phone number support
+- **Stripe Webhook Integration**: Enhanced webhook to trigger email notifications after successful payments
+- **Customer Data Management**: Improved customer data storage and retrieval in Supabase database
+- **Error Handling**: Robust error handling for email delivery with fallback logging
+
+### Technical Implementation
+- **NotificationService**: New service class for email management and template generation
+- **Resend Integration**: Professional email delivery service with conditional initialization
+- **Customer Contact Form**: Responsive form section with email/phone validation
+- **Database Schema**: Enhanced customer data collection and storage
+- **Email Templates**: Rich HTML templates with order details, status updates, and branding
+
 ## [1.2.0] - 2025-08-20
 
 ### Changed

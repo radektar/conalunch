@@ -53,6 +53,7 @@ export interface OrderFormData {
 }
 
 export interface OrderWithItems extends Order {
+  customer?: Customer
   order_items: (OrderItem & {
     menu_item: MenuItem
   })[]

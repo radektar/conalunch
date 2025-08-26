@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { stripe } from '../../../../lib/stripe'
 import { updatePaymentStatus } from '../../../../actions/fetch-client-secret'
+import { OrderService } from '../../../../lib/order-service'
+import { NotificationService } from '../../../../lib/notification-service'
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET
 
@@ -28,12 +30,31 @@ export async function POST(request: NextRequest) {
         console.log('💰 Payment succeeded:', paymentIntent.id)
         
         if (paymentIntent.metadata?.order_id) {
+          // Update payment status
           await updatePaymentStatus(
             paymentIntent.metadata.order_id,
             'completed',
             paymentIntent.id
           )
           console.log('✅ Updated payment status for order:', paymentIntent.metadata.order_id)
+          
+          // Send order confirmation email
+          try {
+            const order = await OrderService.getOrderWithItems(paymentIntent.metadata.order_id)
+            if (order && order.customer?.email) {
+              console.log('📧 Sending confirmation email to:', order.customer.email)
+              const emailResult = await NotificationService.sendOrderConfirmation(order, order.customer.email)
+              if (emailResult.success) {
+                console.log('✅ Order confirmation email sent successfully')
+              } else {
+                console.error('❌ Failed to send confirmation email:', emailResult.error)
+              }
+            } else {
+              console.warn('⚠️ No customer email found for order:', paymentIntent.metadata.order_id)
+            }
+          } catch (emailError) {
+            console.error('❌ Error sending confirmation email:', emailError)
+          }
         }
         break
 
