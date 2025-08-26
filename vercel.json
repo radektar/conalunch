@@ -4,6 +4,17 @@
   "installCommand": "npm install --legacy-peer-deps",
   "framework": "nextjs",
   "regions": ["fra1"],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Permissions-Policy",
+          "value": "payment=(self https://js.stripe.com)"
+        }
+      ]
+    }
+  ],
   "functions": {
     "app/api/orders/route.ts": {
       "maxDuration": 10
