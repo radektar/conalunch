@@ -51,6 +51,16 @@ ConaLunch to kompletny system zamówień zintegrowany z nowoczesnymi platformami
 ### Szczegółowa dokumentacja architektury:
 👉 **[ARCHITECTURE.md](ARCHITECTURE.md)** - Pełna dokumentacja architektury systemu z diagramami
 
+## 🚀 Production Status
+
+- ✅ **Frontend**: Kompletny interfejs użytkownika z responsywnym designem
+- ✅ **Backend**: API endpoints dla zamówień, menu i płatności  
+- ✅ **Database**: Pełna integracja z Supabase
+- ✅ **Payments**: Wszystkie metody płatności przez Stripe
+- ✅ **Email Notifications**: System powiadomień email przez Resend - **FULLY WORKING** ✅
+- ✅ **Deployment**: Gotowe do wdrożenia na Vercel - **PRODUCTION READY** ✅
+- 🌐 **Live URL**: https://conalunchweb.vercel.app
+
 ## 🛠️ Stack Technologiczny
 
 ### Frontend
@@ -201,8 +211,18 @@ Aplikacja jest w pełni responsywna i zoptymalizowana dla:
 ## 🛠️ Debugging i Testowanie
 
 ### Email Configuration Testing
+
+**Production Email Testing:**
 ```bash
-# Test email configuration
+# Test email configuration on production
+curl -X POST https://conalunchweb.vercel.app/api/test-email \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@example.com"}'
+```
+
+**Local Development Testing:**
+```bash
+# Test email configuration locally
 curl -X POST http://localhost:3000/api/test-email \
   -H "Content-Type: application/json" \
   -d '{"email":"test@example.com"}'
@@ -214,9 +234,17 @@ curl -X POST http://localhost:3000/api/test-email \
 - **Webhook Debugging** - Rozszerzone logowanie webhook'ów Stripe
 
 ### Common Issues & Solutions
-- **Multiple Orders**: System automatycznie wykorzystuje istniejące zamówienie przy zmianie metody płatności
-- **Wrong Payment UI**: Każda metoda płatności tworzy dedykowany PaymentIntent z właściwymi parametrami
-- **Email Not Sending**: Użyj `/api/test-email` do weryfikacji konfiguracji Resend
+- **Multiple Orders**: ✅ FIXED - System automatycznie wykorzystuje istniejące zamówienie przy zmianie metody płatności
+- **Wrong Payment UI**: ✅ FIXED - Każda metoda płatności tworzy dedykowany PaymentIntent z właściwymi parametrami  
+- **Email Not Sending**: ✅ FIXED - Resend integration fully working in production
+- **Deployment Issues**: ✅ FIXED - Consolidated to single deployment with proper environment variables
+
+### Production Configuration Status
+- **Live URL**: https://conalunchweb.vercel.app
+- **Stripe Webhooks**: Properly configured and working
+- **Email Notifications**: Fully functional via Resend
+- **All Payment Methods**: Apple Pay, Google Pay, BLIK, Cards - all working
+- **Environment Variables**: All API keys and secrets properly configured
 
 ## 🚀 Deployment
 

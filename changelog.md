@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.4] - 2025-08-27
+
+### Fixed
+- **Email Notifications Fully Working**: Successfully resolved webhook delivery issues and email sending functionality
+- **Deployment Consolidation**: Consolidated to single production deployment at conalunchweb.vercel.app
+- **Permissions Policy Violations**: Fixed Stripe payment iframe security issues with proper policy syntax
+- **Webhook Configuration**: Properly configured Stripe webhook endpoints and environment variables
+
+### Enhanced
+- **Production Email Flow**: Complete email notification system now working in production environment
+- **Deployment Strategy**: Streamlined to single deployment for better maintenance and reliability
+- **Security Headers**: Improved Permissions Policy configuration for Stripe payment integration
+- **Webhook Reliability**: Enhanced webhook timeout configuration and proper environment variable setup
+
+### Technical Implementation
+- **Environment Variable Configuration**: Properly configured all required API keys and secrets in production
+- **Webhook URL Management**: Updated Stripe webhook configuration to point to correct deployment
+- **API Route Verification**: Confirmed all API endpoints are properly deployed and accessible
+- **Email Service Integration**: Successfully integrated Resend email service with proper configuration
+
 ## [1.3.3] - 2025-08-27
 
 ### Fixed
