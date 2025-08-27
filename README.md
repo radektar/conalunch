@@ -30,6 +30,8 @@ Aplikacja umożliwia klientom restauracji składanie zamówień lunchowych onlin
 - **Google Pay** - Płatność dla użytkowników Android (via Stripe)
 - **BLIK** - Popularna metoda płatności mobilnej w Polsce (via Stripe)
 - **Płatność kartą** - Tradycyjna płatność kartą kredytową/debetową (via Stripe)
+- **Smart Payment Switching** - Możliwość zmiany metody płatności bez tworzenia nowego zamówienia
+- **Method-Specific UI** - Każda metoda płatności wyświetla dedykowany interfejs
 
 ### 📍 Obsługa Dostaw
 - **Formularz adresowy**: Kompletne dane do dostawy
@@ -78,6 +80,7 @@ ConaLunch to kompletny system zamówień zintegrowany z nowoczesnymi platformami
 - **Email Templates** - Responsywne szablony HTML z brandingiem
 - **Order Status Notifications** - Powiadomienia o zmianie statusu zamówienia
 - **Customer Communication** - Zbieranie kontaktów klientów (email/telefon)
+- **Email Testing API** - Endpoint `/api/test-email` do testowania konfiguracji email
 
 ### Deployment & DevOps
 - **Vercel** - Hosting i CI/CD
@@ -194,6 +197,26 @@ Aplikacja jest w pełni responsywna i zoptymalizowana dla:
 - **Bezpieczne przechowywanie kluczy API**
 - **HTTPS dla wszystkich transakcji**
 - **Tokenizacja danych karty przez Stripe**
+
+## 🛠️ Debugging i Testowanie
+
+### Email Configuration Testing
+```bash
+# Test email configuration
+curl -X POST http://localhost:3000/api/test-email \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@example.com"}'
+```
+
+### Payment Flow Debugging
+- **Enhanced Console Logging** - Szczegółowe logi procesu zamówień i płatności
+- **Order State Management** - Monitoring stanu zamówień podczas przełączania metod płatności
+- **Webhook Debugging** - Rozszerzone logowanie webhook'ów Stripe
+
+### Common Issues & Solutions
+- **Multiple Orders**: System automatycznie wykorzystuje istniejące zamówienie przy zmianie metody płatności
+- **Wrong Payment UI**: Każda metoda płatności tworzy dedykowany PaymentIntent z właściwymi parametrami
+- **Email Not Sending**: Użyj `/api/test-email` do weryfikacji konfiguracji Resend
 
 ## 🚀 Deployment
 

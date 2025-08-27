@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.3] - 2025-08-27
+
+### Fixed
+- **Multiple Order Creation Bug**: Fixed issue where switching payment methods created duplicate orders instead of reusing existing order
+- **Payment Method Interface Bug**: Fixed BLIK payment showing card payment interface when switching from other payment methods
+- **Email Configuration Issue**: Fixed invalid email format validation error preventing email notifications from sending
+
+### Enhanced
+- **Order Reuse Logic**: When switching payment methods, system now properly reuses existing order and creates new payment intent with correct payment method types
+- **Payment Method Switching**: Each payment method now shows its proper interface (BLIK shows BLIK UI, cards show card UI)
+- **Email Notification System**: Enhanced email configuration validation and error handling with detailed logging
+- **User Experience**: Added visual feedback when order is created and option to cancel/restart order process
+
+### Technical Implementation
+- **Payment Intent Management**: Created `createPaymentIntentForExistingOrder()` function for proper payment method switching
+- **State Management**: Improved order state management to prevent duplicate order creation
+- **Email Testing**: Added `/api/test-email` endpoint for email configuration testing and debugging
+- **Webhook Logging**: Enhanced webhook logging for better email notification debugging
+- **Order Cleanup**: Added order state reset functionality for better user control
+
+### Developer Experience
+- **Enhanced Debugging**: Added comprehensive console logging for order creation, payment switching, and email processing
+- **Better Error Messages**: Improved error handling and user feedback for payment and email issues
+- **Testing Tools**: Added email configuration testing endpoint for development and debugging
+
 ## [1.3.2] - 2025-08-26
 
 ### Fixed

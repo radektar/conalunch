@@ -95,6 +95,50 @@ export async function createOrderWithPayment(
   }
 }
 
+export async function createPaymentIntentForExistingOrder(
+  orderId: string,
+  amount: number,
+  paymentProvider: PaymentProvider
+) {
+  try {
+    if (!isStripeConfigured) {
+      throw new Error('Stripe not configured. Please set up Stripe keys.')
+    }
+
+    console.log(`🔄 Creating new payment intent for existing order ${orderId} with provider: ${paymentProvider}`)
+
+    // Create new payment intent for existing order
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount: Math.round(amount * 100),
+      currency: 'pln',
+      payment_method_types: getPaymentMethodTypes(paymentProvider),
+      metadata: {
+        order_id: orderId,
+        order_type: "lunch_order",
+        restaurant: "Restauracja Cechowa",
+        payment_provider: paymentProvider,
+      },
+    })
+
+    // Create additional payment record for this new attempt
+    await OrderService.createPayment({
+      orderId,
+      paymentProvider,
+      amount: amount,
+      stripePaymentIntentId: paymentIntent.id,
+    })
+
+    return {
+      success: true,
+      clientSecret: paymentIntent.client_secret,
+      paymentProvider
+    }
+  } catch (error) {
+    console.error("Error creating payment intent for existing order:", error)
+    throw error
+  }
+}
+
 export async function updatePaymentStatus(
   orderId: string,
   paymentStatus: 'completed' | 'failed' | 'cancelled',

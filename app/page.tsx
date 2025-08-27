@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Calendar } from "@/components/ui/calendar"
 
 import QuantityStepper from "@/components/quantity-stepper"
-import { createOrderWithPayment, updatePaymentStatus } from "@/actions/fetch-client-secret"
+import { createOrderWithPayment, updatePaymentStatus, createPaymentIntentForExistingOrder } from "@/actions/fetch-client-secret"
 import type { OrderMethod, PaymentProvider, OrderFormData } from "@/types/order.types"
 
 const PLN = new Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN" })
@@ -201,6 +201,31 @@ export default function Page() {
     setIsProcessingOrder(true)
 
     try {
+      // If we already have an order, create new payment intent for different payment method
+      if (currentOrderId) {
+        console.log("♻️ Reusing existing order:", currentOrderId, "creating new payment intent for provider:", provider)
+        
+        try {
+          const newPaymentResult = await createPaymentIntentForExistingOrder(
+            currentOrderId, 
+            itemsTotal, 
+            provider
+          )
+          
+          if (newPaymentResult.success && newPaymentResult.clientSecret) {
+            setCurrentClientSecret(newPaymentResult.clientSecret)
+            setCurrentPaymentProvider(provider)
+            setShowStripePayment(true)
+            console.log("✅ New payment intent created for existing order with provider:", provider)
+            return
+          }
+        } catch (error) {
+          console.warn("⚠️ Failed to create new payment intent for existing order:", error)
+          // Fall through to create new order
+          resetOrderState()
+        }
+      }
+
       // Prepare order data for database
       const orderData: OrderFormData = {
         method,
@@ -317,10 +342,19 @@ export default function Page() {
       })
       setSelectedDate(undefined)
       setCurrentOrderId(null)
+      setCurrentClientSecret(null)
+      setCurrentPaymentProvider(null)
 
     } catch (error) {
       console.error("❌ Błąd podczas potwierdzania płatności:", error)
     }
+  }
+
+  function resetOrderState() {
+    setCurrentOrderId(null)
+    setCurrentClientSecret(null) 
+    setCurrentPaymentProvider(null)
+    setIsProcessingOrder(false)
   }
 
   function handleStripeSuccess() {
@@ -332,8 +366,9 @@ export default function Page() {
 
   function handleStripeClose() {
     setShowStripePayment(false)
-    setCurrentClientSecret(null)
     setCurrentPaymentProvider(null)
+    // Don't reset currentClientSecret or currentOrderId - allow reuse for different payment methods
+    console.log("🚪 Payment modal closed, keeping order for reuse:", currentOrderId)
   }
 
   const methodOptions = [
@@ -682,6 +717,22 @@ export default function Page() {
                 </div>
               )}
             </div>
+
+            {/* Show cancel option if order is already created */}
+            {currentOrderId && (
+              <div className="text-sm text-gray-600 bg-blue-50 p-3 rounded-lg">
+                <div className="font-medium">Zamówienie zostało już utworzone (ID: {currentOrderId.slice(-8).toUpperCase()})</div>
+                <div className="mt-1">Wybierz sposób płatności lub anuluj aby rozpocząć od nowa.</div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={resetOrderState}
+                  className="mt-2"
+                >
+                  Anuluj i rozpocznij od nowa
+                </Button>
+              </div>
+            )}
 
             {/* Przyciski płatności */}
             <div className="space-y-3">

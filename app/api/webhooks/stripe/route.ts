@@ -40,20 +40,46 @@ export async function POST(request: NextRequest) {
           
           // Send order confirmation email
           try {
+            console.log('🔍 Fetching order for email notification:', paymentIntent.metadata.order_id)
             const order = await OrderService.getOrderWithItems(paymentIntent.metadata.order_id)
+            
+            if (!order) {
+              console.error('❌ No order found with ID:', paymentIntent.metadata.order_id)
+              return
+            }
+            
+            console.log('📋 Order retrieved:', {
+              id: order.id,
+              hasCustomer: !!order.customer,
+              customerEmail: order.customer?.email,
+              orderStatus: order.status
+            })
+            
             if (order && order.customer?.email) {
               console.log('📧 Sending confirmation email to:', order.customer.email)
+              console.log('🔧 Email service config check:', {
+                hasResendKey: !!process.env.RESEND_API_KEY,
+                fromEmail: process.env.RESEND_FROM_EMAIL
+              })
+              
               const emailResult = await NotificationService.sendOrderConfirmation(order, order.customer.email)
+              
               if (emailResult.success) {
-                console.log('✅ Order confirmation email sent successfully')
+                console.log('✅ Order confirmation email sent successfully:', emailResult.data)
               } else {
                 console.error('❌ Failed to send confirmation email:', emailResult.error)
               }
             } else {
               console.warn('⚠️ No customer email found for order:', paymentIntent.metadata.order_id)
+              console.warn('📋 Order customer data:', order.customer)
             }
           } catch (emailError) {
             console.error('❌ Error sending confirmation email:', emailError)
+            console.error('📋 Error details:', {
+              name: emailError instanceof Error ? emailError.name : 'Unknown',
+              message: emailError instanceof Error ? emailError.message : emailError,
+              stack: emailError instanceof Error ? emailError.stack : 'No stack trace'
+            })
           }
         }
         break
