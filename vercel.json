@@ -10,7 +10,7 @@
       "headers": [
         {
           "key": "Permissions-Policy",
-          "value": "payment=(self https://js.stripe.com)"
+          "value": "payment=(self \"https://js.stripe.com\")"
         }
       ]
     }
@@ -23,6 +23,12 @@
       "maxDuration": 5
     },
     "app/api/checkout-session/route.ts": {
+      "maxDuration": 10
+    },
+    "app/api/webhooks/stripe/route.ts": {
+      "maxDuration": 15
+    },
+    "app/api/test-email/route.ts": {
       "maxDuration": 10
     }
   }

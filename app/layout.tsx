@@ -22,7 +22,7 @@ export default function RootLayout({
     <html lang="pl" suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta httpEquiv="Permissions-Policy" content="payment=(self https://js.stripe.com)" />
+        <meta httpEquiv="Permissions-Policy" content="payment=(self &quot;https://js.stripe.com&quot;)" />
       </head>
       <body className={inter.className}>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
