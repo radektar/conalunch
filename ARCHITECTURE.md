@@ -498,7 +498,7 @@ CREATE TABLE restaurants (
     ordering_hours JSONB,
     fulfillment_hours JSONB,
     contact_email VARCHAR(255),
-    stripe_connect_account_id VARCHAR(255)
+    stripe_connect_account_id VARCHAR(255) -- Reserved for future use (single Stripe account approach)
 );
 
 -- Domain mapping for subdomains

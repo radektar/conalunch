@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { NotificationService } from '../../../lib/notification-service'
+import { getTenantFromRequest } from '@/lib/tenant'
 
 export async function POST(request: NextRequest) {
   try {
@@ -9,7 +10,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Email required' }, { status: 400 })
     }
 
-    console.log('🧪 Testing email configuration...')
+    // Get restaurant context for branded email test
+    const restaurant = await getTenantFromRequest(request)
+    if (!restaurant) {
+      return NextResponse.json(
+        { success: false, error: 'Restaurant not found for email test' },
+        { status: 404 }
+      )
+    }
+
+    console.log(`🧪 Testing email configuration for ${restaurant.name}...`)
     console.log('📧 Test email recipient:', email)
     
     // Check environment variables
@@ -18,8 +28,13 @@ export async function POST(request: NextRequest) {
     
     console.log('🔧 Resend API Key configured:', !!resendApiKey)
     console.log('📨 From email configured:', resendFromEmail)
+    console.log(`🏢 Restaurant email config:`, {
+      name: restaurant.name,
+      fromEmail: restaurant.resend_from_email,
+      replyTo: restaurant.resend_reply_to
+    })
 
-    // Create a test order object
+    // Create a test order object with restaurant context
     const testOrder = {
       id: 'test-order-' + Date.now(),
       order_date: new Date().toISOString().split('T')[0],
@@ -31,25 +46,29 @@ export async function POST(request: NextRequest) {
       order_items: [{
         quantity: 1,
         unit_price: 15.50,
+        total_price: 15.50,
         menu_item: {
           name: 'Test Dish - Burger z frytkami',
-          description: 'Test confirmation email'
+          description: `Test confirmation email for ${restaurant.name}`
         }
       }]
     }
 
-    console.log('📤 Attempting to send test email...')
-    const result = await NotificationService.sendOrderConfirmation(testOrder as any, email)
+    console.log(`📤 Attempting to send ${restaurant.name} branded test email...`)
+    const result = await NotificationService.sendOrderConfirmation(testOrder as any, email, restaurant)
     
     console.log('✅ Email result:', result)
     
     return NextResponse.json({ 
       success: result.success, 
-      message: result.success ? 'Test email sent successfully!' : 'Email failed to send',
+      message: result.success ? `Test email sent successfully for ${restaurant.name}!` : 'Email failed to send',
       error: result.error,
+      restaurant: restaurant.name,
       config: {
         hasApiKey: !!resendApiKey,
-        fromEmail: resendFromEmail
+        fromEmail: resendFromEmail,
+        restaurantFromEmail: restaurant.resend_from_email,
+        restaurantReplyTo: restaurant.resend_reply_to
       }
     })
   } catch (error) {

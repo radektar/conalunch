@@ -44,10 +44,25 @@ This will create:
 - Row Level Security (RLS) policies
 - Initial menu items (Burger z frytkami, Kurczak po tajsku)
 
+### 3b. Multi-Tenant Schema (Optional)
+
+For multi-restaurant support, also run the multi-tenant migration:
+
+1. In Supabase SQL Editor, copy and paste content from `supabase/multi_tenant_migration.sql`
+2. Click "Run" to execute the multi-tenant setup
+
+This will add:
+- `restaurants` table for restaurant data
+- `restaurant_domains` table for subdomain mapping
+- `restaurant_id` foreign keys to existing tables
+- Default "Restauracja Cechowa" restaurant with existing data
+- Multi-tenant indexes and RLS policies
+
 ### 4. Verify Setup
 
 1. Go to "Table Editor" in Supabase Dashboard
-2. You should see 5 tables: `customers`, `menu_items`, `orders`, `order_items`, `payments`
+2. You should see 5 main tables: `customers`, `menu_items`, `orders`, `order_items`, `payments`
+3. If multi-tenant migration was run, you should also see: `restaurants`, `restaurant_domains`
 3. Check `menu_items` table - it should contain 2 initial dishes
 
 ### 5. Test the Integration

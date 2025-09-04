@@ -154,6 +154,52 @@ ORDER BY event_timestamp;
 4. **Customer Insights**: Understand ordering behavior patterns
 5. **Operational Intelligence**: Data-driven restaurant operations
 
+## 🏢 **Multi-Tenant Analytics**
+
+For multi-restaurant deployments, all analytics can be filtered by restaurant:
+
+### **Restaurant-Specific Performance**
+```sql
+-- Today's performance for specific restaurant
+SELECT 
+  COUNT(*) as total_orders,
+  AVG(EXTRACT(EPOCH FROM (completed_at - order_placed_at))/60) as avg_fulfillment_minutes
+FROM orders o
+JOIN restaurants r ON o.restaurant_id = r.id
+WHERE o.order_date = CURRENT_DATE 
+  AND r.slug = 'cechowa'
+  AND o.completed_at IS NOT NULL;
+```
+
+### **Cross-Restaurant Comparison**
+```sql
+-- Compare performance across restaurants
+SELECT 
+  r.name as restaurant_name,
+  COUNT(o.id) as daily_orders,
+  AVG(o.total_amount) as avg_order_value,
+  AVG(EXTRACT(EPOCH FROM (o.ready_at - o.confirmed_at))/60) as avg_prep_time
+FROM orders o
+JOIN restaurants r ON o.restaurant_id = r.id
+WHERE o.order_date = CURRENT_DATE
+GROUP BY r.id, r.name
+ORDER BY daily_orders DESC;
+```
+
+### **Restaurant Revenue Tracking**
+```sql
+-- Daily revenue per restaurant
+SELECT 
+  r.name,
+  SUM(o.total_amount) as daily_revenue,
+  COUNT(o.id) as order_count
+FROM orders o
+JOIN restaurants r ON o.restaurant_id = r.id
+WHERE o.order_date = CURRENT_DATE 
+  AND o.status = 'completed'
+GROUP BY r.id, r.name;
+```
+
 ## 🔍 **Example Queries for Management Dashboard**
 
 ### **Today's Performance**

@@ -7,41 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.0.0] - 2025-09-04
+## [1.4.0] - 2025-01-04
 
-### 🏢 MAJOR: Multi-Tenant Architecture Implementation
+### Added - Phase 5: Frontend Multi-Tenant Support ✅
+- **Dynamic Menu Loading**: Frontend now fetches restaurant-specific menu items from API instead of hardcoded data
+- **Restaurant Context System**: React context provider with `useRestaurant()` hook for global restaurant data access
+- **Restaurant-Branded UI**: Dynamic restaurant names, logos, business hours, and branding throughout interface
+- **Loading States & Error Handling**: Professional UX with loading spinners and user-friendly error messages
+- **Dynamic Order Creation**: Order system uses restaurant-specific menu items with proper validation
+- **SEO Optimization**: Dynamic metadata generation per restaurant for improved search engine indexing
+- **Menu State Management**: Dynamic quantity tracking for all menu items with proper state management
 
-**Phase 1: Database Schema & Core Infrastructure - COMPLETED**
-- **Multi-tenant database schema**: Created `restaurants` and `restaurant_domains` tables
-- **Data isolation**: Added `restaurant_id` foreign keys to all tenant-owned tables (`customers`, `menu_items`, `orders`)
-- **Default restaurant setup**: Backfilled existing data with "Restauracja Cechowa" as default tenant
-- **Performance optimization**: Created composite indexes for multi-tenant queries
-- **Database security**: Implemented Row Level Security policies for new tables
+### Enhanced
+- **Multi-Tenant Frontend**: Complete frontend multi-tenancy implementation with restaurant-specific content
+- **User Experience**: Smooth loading states, error boundaries, and restaurant-specific content display
+- **Business Hours Integration**: Frontend respects restaurant-specific ordering and fulfillment windows
+- **Type Safety**: Full TypeScript integration with restaurant and menu item types
 
-**Phase 2: Tenant Resolution & Middleware - COMPLETED**
-- **Subdomain routing**: Implemented middleware for automatic tenant detection from subdomains
-- **Tenant utilities**: Created `lib/tenant.ts` with functions for restaurant resolution
-- **Header-based resolution**: Support for `x-restaurant-slug` header injection
-- **Domain mapping**: Full support for custom domains per restaurant (e.g., `cechowa.conaobiad.com`)
-
-### 🔧 Technical Implementation
-- **Database migration**: `supabase/multi_tenant_migration.sql` with full backward compatibility
-- **Type safety**: Updated `types/database.types.ts` with new multi-tenant table definitions  
-- **Middleware**: `middleware.ts` for Next.js subdomain routing
-- **Service layer**: Updated `OrderService` to support restaurant context (backward compatible)
-- **Testing**: Comprehensive test suite for database migration and tenant resolution
-
-### 🚀 Infrastructure Ready
-- **Subdomain support**: Infrastructure ready for `*.conaobiad.com` routing
-- **Data separation**: Complete isolation between restaurant tenants
-- **Scalable architecture**: Foundation for unlimited restaurant onboarding
-- **API compatibility**: Existing API endpoints maintain backward compatibility
-
-### 📋 Next Steps
-- Phase 3: API Routes Multi-Tenancy (pending)
-- Phase 4: Service Layer Updates (pending)  
-- Phase 5: Frontend Multi-Tenant Support (pending)
-- Admin interface for restaurant management (pending)
+### Technical Implementation
+- **New Components**: `RestaurantPage.tsx` with dynamic menu loading and restaurant context
+- **New Context**: `contexts/RestaurantContext.tsx` for global restaurant data sharing
+- **Updated Layout**: Dynamic metadata generation in `app/layout.tsx` per restaurant
+- **Enhanced API Integration**: Frontend properly consumes restaurant-specific `/api/menu` endpoint
 
 ## [1.3.4] - 2025-08-27
 

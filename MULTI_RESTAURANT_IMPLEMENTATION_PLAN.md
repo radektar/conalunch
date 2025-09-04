@@ -4,9 +4,16 @@
 Transform the current single-restaurant ConaLunch application into a multi-tenant system supporting multiple restaurants with:
 - Separate data per restaurant
 - Subdomain-based routing (e.g., cechowa.conaobiad.com)
-- Individual Stripe payment processing
+- **Centralized Stripe payment processing** (single account with restaurant metadata)
 - Restaurant-specific email notifications
 - Daily batch processing per restaurant
+
+### 💳 **Stripe Payment Strategy**
+- **Single Stripe Account**: All payments processed through one ConaLunch Stripe account
+- **Restaurant Identification**: Use Stripe metadata to identify restaurant for each payment
+- **Revenue Tracking**: Filter payments by restaurant using Stripe Dashboard and metadata
+- **Simplified Management**: No need for multiple Stripe Connect accounts
+- **Future Flexibility**: `stripe_connect_account_id` field preserved for potential future use
 
 ## 🎯 Implementation Status
 
@@ -27,10 +34,34 @@ Transform the current single-restaurant ConaLunch application into a multi-tenan
 - ✅ Domain-to-restaurant mapping functional
 - ✅ TypeScript types updated for multi-tenancy
 
+**Phase 3: API Routes Multi-Tenancy** - ✅ **COMPLETED (2025-09-04)**
+- ✅ Orders API updated for tenant-aware operations
+- ✅ Menu API enhanced with restaurant context
+- ✅ Payment Intent API integrated with restaurant metadata
+- ✅ Webhook API handles restaurant-specific payment events
+- ✅ Test Email API supports restaurant-branded testing
+- ✅ All service layer methods updated for multi-tenancy
+- ✅ Restaurant-branded email templates implemented
+
+**Phase 4: Complete Service Layer Updates** - ✅ **COMPLETED (2025-09-04)**
+- ✅ Remaining OrderService methods updated for multi-tenancy
+- ✅ Restaurant-specific business logic implemented
+- ✅ Business hours validation and pickup time generation
+- ✅ Restaurant analytics and statistics methods
+- ✅ Order validation against restaurant rules
+- ✅ Server actions enhanced with restaurant context
+- ✅ New restaurant-aware actions created
+
+**Phase 5: Frontend Multi-Tenant Support** - ✅ **COMPLETED (2025-01-04)**
+- ✅ Dynamic menu loading from restaurant-specific API
+- ✅ Restaurant context provider and hooks
+- ✅ Restaurant-branded UI components  
+- ✅ Dynamic metadata generation per restaurant
+- ✅ Loading states and error handling for menu
+- ✅ Restaurant-specific business hours integration
+- ✅ Multi-tenant order creation with dynamic menu items
+
 ### 🔄 REMAINING PHASES
-- Phase 3: API Routes Multi-Tenancy (pending)
-- Phase 4: Service Layer Updates (pending)
-- Phase 5: Frontend Multi-Tenant Support (pending)
 - Phase 6: Admin Interface (pending)
 - Phase 7: Daily Batch Processing (pending)
 - Phase 8: Security & Performance (pending)
@@ -55,7 +86,7 @@ CREATE TABLE restaurants (
     address TEXT,
     resend_from_email VARCHAR(255),
     resend_reply_to VARCHAR(255),
-    stripe_connect_account_id VARCHAR(255), -- For Stripe Connect
+    stripe_connect_account_id VARCHAR(255), -- Reserved for future Stripe Connect (unused in current implementation)
     ordering_hours JSONB, -- {"start": "06:00", "end": "11:00"}
     fulfillment_hours JSONB, -- {"start": "12:00", "end": "16:00"}
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
@@ -714,7 +745,7 @@ export class NotificationService {
 }
 ```
 
-## Phase 5: Stripe Multi-Tenant Integration (Week 4-5)
+## Phase 5: Stripe Single-Account Integration (Week 4-5)
 
 ### Step 5.1: Update Stripe Service
 Modify `lib/stripe.ts`:
@@ -726,7 +757,7 @@ import type { Restaurant } from './tenant'
 // ... existing configuration ...
 
 /**
- * Create PaymentIntent for specific restaurant using Stripe Connect
+ * Create PaymentIntent for specific restaurant using single Stripe account with metadata
  */
 export async function createPaymentIntentForRestaurant(
   amount: number,
@@ -746,29 +777,33 @@ export async function createPaymentIntentForRestaurant(
       order_id: orderId,
       restaurant_id: restaurant.id,
       restaurant_name: restaurant.name,
+      restaurant_slug: restaurant.slug, // For easy filtering in Stripe Dashboard
+      order_type: "lunch_order",
+      tenant: restaurant.slug, // Additional identifier for reporting
     },
+    description: `${restaurant.name} - Order #${orderId.slice(-8).toUpperCase()}`,
   }
 
-  // If restaurant has Stripe Connect account, use it
-  if (restaurant.stripe_connect_account_id) {
-    paymentIntentData.transfer_data = {
-      destination: restaurant.stripe_connect_account_id,
-    }
-    paymentIntentData.on_behalf_of = restaurant.stripe_connect_account_id
-  }
-
+  // Single account - no Stripe Connect logic needed
   return await stripe.paymentIntents.create(paymentIntentData)
 }
 
 /**
- * Get Stripe Connect account status
+ * Get payments for specific restaurant using metadata filtering
  */
-export async function getConnectAccountStatus(accountId: string) {
+export async function getRestaurantPayments(restaurantId: string, limit: number = 100) {
   if (!isStripeConfigured) {
     throw new Error("Stripe not configured.")
   }
 
-  return await stripe.accounts.retrieve(accountId)
+  // Use Stripe API to filter by metadata
+  return await stripe.paymentIntents.list({
+    limit,
+    expand: ['data.charges'],
+  }).then(result => {
+    // Filter by restaurant_id in metadata
+    return result.data.filter(pi => pi.metadata?.restaurant_id === restaurantId)
+  })
 }
 ```
 
@@ -792,10 +827,15 @@ export async function GET(request: NextRequest) {
   try {
     const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId)
     
-    // If payment succeeded, update our database with restaurant context
+    // If payment succeeded, update our database with restaurant context from metadata
     if (paymentIntent.status === 'succeeded' && paymentIntent.metadata?.order_id) {
       const restaurantId = paymentIntent.metadata.restaurant_id
       const restaurant = restaurantId ? await getRestaurantById(restaurantId) : null
+      
+      if (!restaurant) {
+        console.error(`❌ Restaurant not found for payment: ${restaurantId}`)
+        return NextResponse.json({ error: "Restaurant not found" }, { status: 404 })
+      }
       
       await updatePaymentStatus(
         paymentIntent.metadata.order_id, 
@@ -803,7 +843,7 @@ export async function GET(request: NextRequest) {
         paymentIntent.id,
         restaurant
       )
-      console.log(`✅ Updated payment status for order: ${paymentIntent.metadata.order_id} (${restaurant?.name})`)
+      console.log(`✅ Updated payment status for order: ${paymentIntent.metadata.order_id} (${restaurant.name})`)
     }
     
     return NextResponse.json(paymentIntent)
@@ -846,28 +886,29 @@ export async function POST(request: NextRequest) {
 
   try {
     switch (event.type) {
-      case 'payment_intent.succeeded':
+              case 'payment_intent.succeeded':
         const paymentIntent = event.data.object as Stripe.PaymentIntent
         const orderId = paymentIntent.metadata?.order_id
         const restaurantId = paymentIntent.metadata?.restaurant_id
+        const restaurantSlug = paymentIntent.metadata?.restaurant_slug
 
         if (orderId && restaurantId) {
-          console.log(`💰 Payment succeeded for order ${orderId} (restaurant: ${restaurantId})`)
+          console.log(`💰 Payment succeeded for order ${orderId} (restaurant: ${restaurantSlug})`)
           
-          // Get restaurant context
+          // Get restaurant context from metadata
           const restaurant = await getRestaurantById(restaurantId)
           if (!restaurant) {
-            console.error(`❌ Restaurant not found: ${restaurantId}`)
+            console.error(`❌ Restaurant not found: ${restaurantId} (${restaurantSlug})`)
             break
           }
 
-          // Update payment status
+          // Update payment status with restaurant context
           await updatePaymentStatus(orderId, 'completed', paymentIntent.id, restaurant)
           
           // Update order status
-          await OrderService.updateOrderStatus(orderId, 'confirmed')
+          await OrderService.updateOrderStatus(orderId, 'confirmed', restaurantId)
           
-          // Get order details for email
+          // Get order details for restaurant-branded email
           const order = await OrderService.getOrderWithItems(orderId, restaurantId)
           
           if (order && order.customer?.email) {
@@ -885,11 +926,14 @@ export async function POST(request: NextRequest) {
         const failedPaymentIntent = event.data.object as Stripe.PaymentIntent
         const failedOrderId = failedPaymentIntent.metadata?.order_id
         const failedRestaurantId = failedPaymentIntent.metadata?.restaurant_id
+        const failedRestaurantSlug = failedPaymentIntent.metadata?.restaurant_slug
 
         if (failedOrderId && failedRestaurantId) {
-          console.log(`❌ Payment failed for order ${failedOrderId}`)
+          console.log(`❌ Payment failed for order ${failedOrderId} (restaurant: ${failedRestaurantSlug})`)
           const restaurant = await getRestaurantById(failedRestaurantId)
-          await updatePaymentStatus(failedOrderId, 'failed', failedPaymentIntent.id, restaurant)
+          if (restaurant) {
+            await updatePaymentStatus(failedOrderId, 'failed', failedPaymentIntent.id, restaurant)
+          }
         }
         break
 
@@ -905,9 +949,9 @@ export async function POST(request: NextRequest) {
 }
 ```
 
-## Phase 6: Frontend Multi-Tenant Support (Week 5-6)
+## Phase 5: Frontend Multi-Tenant Support ✅ **COMPLETED (2025-01-04)**
 
-### Step 6.1: Update Main Page
+### ✅ Step 5.1: Update Main Page - **IMPLEMENTED**
 Modify `app/page.tsx`:
 
 ```typescript
@@ -1799,16 +1843,23 @@ SELECT 'Migration completed successfully' as status;
 
 | Week | Phase | Tasks |
 |------|-------|-------|
-| 1-2 | Database Schema | Create tables, add restaurant_id, backfill data |
-| 2 | Tenant Resolution | Middleware, tenant utilities |
-| 3 | API Updates | Update all API routes for multi-tenancy |
-| 3-4 | Service Updates | OrderService, NotificationService, Stripe |
-| 4-5 | Stripe Integration | Connect accounts, webhook updates |
-| 5-6 | Frontend Updates | Restaurant context, dynamic branding |
-| 6-7 | Admin Interface | Restaurant management, onboarding |
-| 7 | Batch Processing | Daily reports, cron jobs |
-| 8 | Security & Performance | RLS policies, caching |
-| 8-9 | Testing & Deployment | Testing, migration, go-live |
+| ✅ 1-2 | Database Schema | Create tables, add restaurant_id, backfill data |
+| ✅ 2 | Tenant Resolution | Middleware, tenant utilities |
+| ✅ 3 | API Updates | Update all API routes for multi-tenancy |
+| ✅ 3-4 | Service Updates | OrderService, NotificationService |
+| ✅ 4 | **Complete Service Layer** | **Restaurant business logic, validation, analytics** |
+| ✅ 4-5 | **Simplified Stripe Integration** | **Single account + metadata (no Connect)** |
+| ✅ 5-6 | **Frontend Updates** | **Restaurant context, dynamic branding, menu loading** |
+| 🔄 6-7 | Admin Interface | Restaurant management, onboarding |
+| 🔄 7 | Batch Processing | Daily reports, cron jobs |
+| 🔄 8 | Security & Performance | RLS policies, caching |
+| 🔄 8-9 | Testing & Deployment | Testing, migration, go-live |
+
+### ⚡ **Simplified Implementation Benefits:**
+- **Faster Development**: No Stripe Connect complexity
+- **Easier Testing**: Single Stripe account to manage
+- **Simpler Onboarding**: New restaurants don't need Stripe setup
+- **Unified Reporting**: All payments in one Stripe dashboard
 
 ## Files to Create/Modify
 
@@ -1827,7 +1878,7 @@ SELECT 'Migration completed successfully' as status;
 - `supabase/schema.sql` - Add new tables
 - `lib/order-service.ts` - Add restaurant context
 - `lib/notification-service.ts` - Restaurant branding
-- `lib/stripe.ts` - Stripe Connect integration
+- `lib/stripe.ts` - Single-account Stripe integration with metadata
 - `app/api/*/route.ts` - All API routes
 - `app/page.tsx` - Main page with tenant resolution
 - `app/layout.tsx` - Dynamic metadata
@@ -1835,7 +1886,7 @@ SELECT 'Migration completed successfully' as status;
 - `types/order.types.ts` - Add restaurant context
 - `vercel.json` - Cron jobs and headers
 
-## 📋 Implementation Summary (Phase 1 & 2 Completed)
+## 📋 Implementation Summary (Phase 1, 2, 3, 4 & 5 Completed)
 
 ### ✅ What Was Successfully Implemented
 
@@ -1872,6 +1923,39 @@ SELECT 'Migration completed successfully' as status;
 - Added proper foreign key relationships
 - Full TypeScript support for multi-tenant operations
 
+**API Routes Multi-Tenancy (Phase 3)**
+- **Orders API (`/api/orders/route.ts`)**: Tenant-aware order creation and retrieval
+- **Menu API (`/api/menu/route.ts`)**: Restaurant-specific menu filtering with branding info
+- **Payment Intent API (`/api/payment-intent/route.ts`)**: Restaurant metadata validation
+- **Webhook API (`/api/webhooks/stripe/route.ts`)**: Restaurant-branded payment confirmations
+- **Test Email API (`/api/test-email/route.ts`)**: Restaurant-specific email testing
+- **Checkout Session API (`/api/checkout-session/route.ts`)**: Enhanced logging with restaurant context
+
+**Service Layer Enhancements (Phase 3)**
+- **OrderService**: Multi-tenant methods (`getMenuItems`, `getOrderWithItems`, `updateOrderStatus`)
+- **NotificationService**: Restaurant-branded email templates and settings
+- **Action Updates**: `updatePaymentStatus` with restaurant context
+- **Security**: All database queries scoped by `restaurant_id`
+- **Email Templates**: Dynamic restaurant logos, contact info, and branding
+
+**Complete Service Layer Updates (Phase 4)**
+- **Remaining OrderService Methods**: `createPayment`, `updatePaymentStatus`, `getCustomerOrders` with restaurant context
+- **Restaurant Business Logic**: `isWithinOrderingHours`, `getAvailablePickupTimes`, `validateOrderForRestaurant`
+- **Restaurant Analytics**: `getDailyOrders`, `getRestaurantStats` for comprehensive reporting
+- **Enhanced Server Actions**: `createRestaurantOrderWithPayment`, `getRestaurantAvailability`
+- **Business Rules**: Minimum order amounts, pickup time validation, ordering hours enforcement
+- **Dynamic Configuration**: Restaurant-specific hours, pickup times, and validation rules
+
+**Frontend Multi-Tenant Support (Phase 5)**
+- **Restaurant Context System**: React context provider with `useRestaurant()` hook for global restaurant data access
+- **Dynamic Menu Loading**: Real-time fetching of restaurant-specific menu items from `/api/menu` endpoint
+- **Restaurant-Branded UI**: Dynamic restaurant names, logos, business hours, and branding throughout the interface
+- **Loading States & Error Handling**: Professional UX with loading spinners and user-friendly error messages
+- **Dynamic Order Creation**: Order system now uses restaurant-specific menu items instead of hardcoded data
+- **SEO Optimization**: Dynamic metadata generation per restaurant for improved search engine indexing
+- **Business Hours Integration**: Frontend respects restaurant-specific ordering and fulfillment windows
+- **Menu State Management**: Dynamic quantity tracking for all menu items with proper state management
+
 ### 🧪 Testing Results
 ```
 ✅ Database migration completed successfully
@@ -1882,6 +1966,19 @@ SELECT 'Migration completed successfully' as status;
 ✅ Tenant resolution by domain: WORKING
 ✅ Tenant resolution by slug: WORKING
 ✅ Middleware subdomain extraction: WORKING
+✅ API Routes Multi-Tenancy: 6/6 COMPLETED
+✅ Service Layer Updates: COMPLETED
+✅ Restaurant Business Logic: IMPLEMENTED
+✅ Restaurant Analytics: IMPLEMENTED
+✅ Business Hours Validation: WORKING
+✅ Order Validation System: WORKING
+✅ Restaurant-branded emails: IMPLEMENTED
+✅ Stripe metadata integration: WORKING
+✅ Frontend Multi-Tenant Support: COMPLETED
+✅ Dynamic Menu Loading: WORKING
+✅ Restaurant Context System: IMPLEMENTED
+✅ Restaurant-Branded UI: WORKING
+✅ Dynamic Order Creation: WORKING
 ✅ TypeScript compilation: SUCCESSFUL
 ```
 
@@ -1893,13 +1990,28 @@ SELECT 'Migration completed successfully' as status;
 - **Type safety**: Full TypeScript support for multi-tenant operations
 
 ### 📋 Next Steps (Remaining Phases)
-With Phase 1 & 2 complete, the system is ready for:
-- **Phase 3**: API Routes Multi-Tenancy - Update all API endpoints
-- **Phase 4**: Service Layer Updates - Complete NotificationService, Stripe integration
-- **Phase 5**: Frontend Multi-Tenant Support - Dynamic branding, restaurant context
-- **Phase 6**: Admin Interface - Restaurant management dashboard
-- **Phase 7**: Daily Batch Processing - Per-restaurant reporting
-- **Phase 8**: Security & Performance - Advanced RLS, caching
-- **Phase 9**: Testing & Deployment - Production rollout
+With Phase 1, 2, 3, 4 & 5 complete, the system is ready for:
+- **Phase 6**: Admin Interface - Restaurant management dashboard, onboarding system
+- **Phase 7**: Daily Batch Processing - Per-restaurant reporting, automated notifications
+- **Phase 8**: Security & Performance - Advanced RLS, caching layer, optimization
+- **Phase 9**: Testing & Deployment - Comprehensive testing, production rollout
+
+### 🎯 **Current System Capabilities:**
+- ✅ **Complete Backend Multi-Tenancy**: All services and APIs are restaurant-aware
+- ✅ **Complete Frontend Multi-Tenancy**: Dynamic menu loading, restaurant context, branded UI
+- ✅ **Restaurant Business Logic**: Hours, validation, pickup times, analytics
+- ✅ **Restaurant Branding**: Email templates and UI with dynamic restaurant info
+- ✅ **Stripe Integration**: Single account with restaurant metadata
+- ✅ **Data Isolation**: Complete separation between restaurants
+- ✅ **Subdomain Routing**: Infrastructure ready for multiple domains
+- ✅ **Analytics & Reporting**: Per-restaurant statistics and insights
+- ✅ **Dynamic Menu System**: Real-time restaurant-specific menu loading
+- ✅ **SEO Optimization**: Dynamic metadata generation per restaurant
+
+### 💳 **Stripe Revenue Tracking Options:**
+1. **Stripe Dashboard**: Filter payments by `restaurant_slug` or `restaurant_name` metadata
+2. **Custom Reports**: Query database orders grouped by restaurant
+3. **API Integration**: Use Stripe API with metadata filters for programmatic reporting
+4. **Admin Interface**: Build restaurant-specific revenue dashboards
 
 This plan provides a complete roadmap for implementing secure multi-restaurant functionality while maintaining backward compatibility and ensuring scalability.

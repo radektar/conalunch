@@ -12,20 +12,31 @@ export class NotificationService {
   /**
    * Send order confirmation email to customer
    */
-  static async sendOrderConfirmation(order: OrderWithItems, customerEmail: string) {
+  static async sendOrderConfirmation(
+    order: OrderWithItems, 
+    customerEmail: string,
+    restaurant?: any  // Optional restaurant context for multi-tenant support
+  ) {
     try {
-      console.log('📧 Sending order confirmation email to:', customerEmail)
+      const restaurantName = restaurant?.name || 'ConaLunch'
+      console.log(`📧 Sending ${restaurantName} order confirmation email to:`, customerEmail)
       
       if (!isResendConfigured || !resend) {
         console.warn('⚠️ Resend not configured, skipping email notification')
         return { success: false, error: 'Resend not configured' }
       }
 
+      // Use restaurant-specific email settings if available
+      const fromEmail = restaurant?.resend_from_email || 
+                       process.env.RESEND_FROM_EMAIL || 
+                       `${restaurantName} <noreply@conalunch.com>`
+      
       const { data, error } = await resend.emails.send({
-        from: process.env.RESEND_FROM_EMAIL || 'ConaLunch <noreply@conalunch.com>',
+        from: fromEmail,
         to: [customerEmail],
-        subject: `Potwierdzenie zamówienia #${order.id.slice(-8).toUpperCase()}`,
-        html: this.generateOrderConfirmationHtml(order)
+        replyTo: restaurant?.resend_reply_to,
+        subject: `Potwierdzenie zamówienia - ${restaurantName} #${order.id.slice(-8).toUpperCase()}`,
+        html: this.generateOrderConfirmationHtml(order, restaurant)
       })
 
       if (error) {
@@ -33,7 +44,7 @@ export class NotificationService {
         return { success: false, error }
       }
 
-      console.log('✅ Order confirmation email sent successfully:', data)
+      console.log(`✅ ${restaurantName} order confirmation email sent successfully:`, data)
       return { success: true, data }
     } catch (error) {
       console.error('❌ Error in sendOrderConfirmation:', error)
@@ -44,13 +55,20 @@ export class NotificationService {
   /**
    * Generate HTML email template for order confirmation
    */
-  private static generateOrderConfirmationHtml(order: OrderWithItems): string {
+  private static generateOrderConfirmationHtml(order: OrderWithItems, restaurant?: any): string {
     const orderNumber = order.id.slice(-8).toUpperCase()
     const orderDate = new Date(order.order_date).toLocaleDateString('pl-PL', {
       day: '2-digit',
       month: 'long',
       year: 'numeric'
     })
+    
+    // Use restaurant data or defaults
+    const restaurantName = restaurant?.name || 'ConaLunch'
+    const restaurantLogo = restaurant?.logo_url
+    const restaurantAddress = restaurant?.address
+    const restaurantPhone = restaurant?.contact_phone
+    const restaurantEmail = restaurant?.contact_email
     
     const methodLabels = {
       pickup: 'Odbiór osobisty',
@@ -106,10 +124,13 @@ export class NotificationService {
       <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
         
         <div style="text-align: center; margin-bottom: 30px;">
-          <div style="display: inline-flex; align-items: center; justify-content: center; width: 60px; height: 60px; background: linear-gradient(135deg, #f97316, #f59e0b); border-radius: 50%; margin-bottom: 16px;">
-            <span style="color: white; font-size: 24px;">🍽️</span>
-          </div>
-          <h1 style="color: #f97316; margin: 0; font-size: 28px;">Restauracja Cechowa</h1>
+          ${restaurantLogo ? 
+            `<img src="${restaurantLogo}" alt="${restaurantName}" style="max-height: 60px; margin-bottom: 16px; border-radius: 8px;">` : 
+            `<div style="display: inline-flex; align-items: center; justify-content: center; width: 60px; height: 60px; background: linear-gradient(135deg, #f97316, #f59e0b); border-radius: 50%; margin-bottom: 16px;">
+              <span style="color: white; font-size: 24px;">🍽️</span>
+            </div>`
+          }
+          <h1 style="color: #f97316; margin: 0; font-size: 28px;">${restaurantName}</h1>
           <p style="color: #6b7280; margin: 8px 0 0 0;">Dziękujemy za zamówienie!</p>
         </div>
 
@@ -168,8 +189,8 @@ export class NotificationService {
         </div>
 
         <div style="border-top: 1px solid #e5e7eb; padding-top: 20px; text-align: center; color: #6b7280; font-size: 14px;">
-          <p>Restauracja Cechowa<br>
-          <a href="mailto:kontakt@restauracja-cechowa.pl" style="color: #f97316;">kontakt@restauracja-cechowa.pl</a></p>
+          <p>${restaurantName}<br>
+          <a href="mailto:${restaurantEmail || 'kontakt@conalunch.com'}" style="color: #f97316;">${restaurantEmail || 'kontakt@conalunch.com'}</a></p>
           <p style="margin-top: 12px; font-size: 12px;">
             Ten email został wysłany automatycznie. Prosimy nie odpowiadać na tę wiadomość.
           </p>
@@ -183,7 +204,7 @@ export class NotificationService {
   /**
    * Send order status update to customer
    */
-  static async sendOrderStatusUpdate(order: OrderWithItems, customerEmail: string, newStatus: string) {
+  static async sendOrderStatusUpdate(order: OrderWithItems, customerEmail: string, newStatus: string, restaurant?: any) {
     try {
       console.log(`📧 Sending status update (${newStatus}) email to:`, customerEmail)
       
@@ -206,7 +227,7 @@ export class NotificationService {
         from: process.env.RESEND_FROM_EMAIL || 'ConaLunch <noreply@conalunch.com>',
         to: [customerEmail],
         subject: subject,
-        html: this.generateStatusUpdateHtml(order, newStatus)
+        html: this.generateStatusUpdateHtml(order, newStatus, restaurant)
       })
 
       if (error) {
@@ -225,8 +246,15 @@ export class NotificationService {
   /**
    * Generate HTML for status update email
    */
-  private static generateStatusUpdateHtml(order: OrderWithItems, newStatus: string): string {
+  private static generateStatusUpdateHtml(order: OrderWithItems, newStatus: string, restaurant?: any): string {
     const orderNumber = order.id.slice(-8).toUpperCase()
+    
+    // Use restaurant data or defaults
+    const restaurantName = restaurant?.name || 'ConaLunch'
+    const restaurantLogo = restaurant?.logo_url
+    const restaurantAddress = restaurant?.address
+    const restaurantPhone = restaurant?.contact_phone
+    const restaurantEmail = restaurant?.contact_email
     
     const statusConfig = {
       confirmed: { color: '#10b981', icon: '✅', message: 'Twoje zamówienie zostało potwierdzone!' },
@@ -256,7 +284,7 @@ export class NotificationService {
           <div style="display: inline-flex; align-items: center; justify-content: center; width: 60px; height: 60px; background: linear-gradient(135deg, #f97316, #f59e0b); border-radius: 50%; margin-bottom: 16px;">
             <span style="color: white; font-size: 24px;">🍽️</span>
           </div>
-          <h1 style="color: #f97316; margin: 0; font-size: 28px;">Restauracja Cechowa</h1>
+          <h1 style="color: #f97316; margin: 0; font-size: 28px;">${restaurantName}</h1>
         </div>
 
         <div style="background-color: #f9fafb; border: 2px solid ${config.color}; border-radius: 12px; padding: 24px; margin-bottom: 24px; text-align: center;">
@@ -278,8 +306,8 @@ export class NotificationService {
         </div>
 
         <div style="border-top: 1px solid #e5e7eb; padding-top: 20px; text-align: center; color: #6b7280; font-size: 14px;">
-          <p>Restauracja Cechowa<br>
-          <a href="mailto:kontakt@restauracja-cechowa.pl" style="color: #f97316;">kontakt@restauracja-cechowa.pl</a></p>
+          <p>${restaurantName}<br>
+          <a href="mailto:${restaurantEmail || 'kontakt@conalunch.com'}" style="color: #f97316;">${restaurantEmail || 'kontakt@conalunch.com'}</a></p>
         </div>
 
       </body>

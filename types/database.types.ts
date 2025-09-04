@@ -327,7 +327,7 @@ export interface Database {
           address: string | null
           resend_from_email: string | null
           resend_reply_to: string | null
-          stripe_connect_account_id: string | null
+          stripe_connect_account_id: string | null // Reserved for future Stripe Connect (unused)
           ordering_hours: Json | null
           fulfillment_hours: Json | null
           created_at: string
@@ -345,7 +345,7 @@ export interface Database {
           address?: string | null
           resend_from_email?: string | null
           resend_reply_to?: string | null
-          stripe_connect_account_id?: string | null
+          stripe_connect_account_id?: string | null // Reserved for future Stripe Connect (unused)
           ordering_hours?: Json | null
           fulfillment_hours?: Json | null
           created_at?: string
@@ -363,7 +363,7 @@ export interface Database {
           address?: string | null
           resend_from_email?: string | null
           resend_reply_to?: string | null
-          stripe_connect_account_id?: string | null
+          stripe_connect_account_id?: string | null // Reserved for future Stripe Connect (unused)
           ordering_hours?: Json | null
           fulfillment_hours?: Json | null
           created_at?: string

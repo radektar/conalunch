@@ -1,9 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { OrderService } from '@/lib/order-service'
+import { getTenantFromRequest } from '@/lib/tenant'
 import type { OrderFormData } from '@/types/order.types'
 
 export async function POST(request: NextRequest) {
   try {
+    // Get tenant from request
+    const restaurant = await getTenantFromRequest(request)
+    if (!restaurant) {
+      return NextResponse.json(
+        { success: false, error: 'Restaurant not found' },
+        { status: 404 }
+      )
+    }
+    
     const orderData: OrderFormData = await request.json()
 
     // Validate required fields
@@ -25,8 +35,8 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Create order
-    const result = await OrderService.createOrder(orderData)
+    // Create order with restaurant context
+    const result = await OrderService.createOrder(orderData, restaurant.id)
 
     if (!result.success) {
       return NextResponse.json(result, { status: 500 })
@@ -44,6 +54,14 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   try {
+    const restaurant = await getTenantFromRequest(request)
+    if (!restaurant) {
+      return NextResponse.json(
+        { success: false, error: 'Restaurant not found' },
+        { status: 404 }
+      )
+    }
+    
     const { searchParams } = new URL(request.url)
     const orderId = searchParams.get('id')
 
@@ -54,7 +72,7 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    const order = await OrderService.getOrderWithItems(orderId)
+    const order = await OrderService.getOrderWithItems(orderId, restaurant.id)
 
     if (!order) {
       return NextResponse.json(

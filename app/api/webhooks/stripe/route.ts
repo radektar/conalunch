@@ -3,6 +3,7 @@ import { stripe } from '../../../../lib/stripe'
 import { updatePaymentStatus } from '../../../../actions/fetch-client-secret'
 import { OrderService } from '../../../../lib/order-service'
 import { NotificationService } from '../../../../lib/notification-service'
+import { getRestaurantById } from '@/lib/tenant'
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET
 
@@ -27,50 +28,63 @@ export async function POST(request: NextRequest) {
     switch (event.type) {
       case 'payment_intent.succeeded':
         const paymentIntent = event.data.object
-        console.log('💰 Payment succeeded:', paymentIntent.id)
+        const orderId = paymentIntent.metadata?.order_id
+        const restaurantId = paymentIntent.metadata?.restaurant_id
+        const restaurantSlug = paymentIntent.metadata?.restaurant_slug
+
+        console.log(`💰 Payment succeeded for order ${orderId} (restaurant: ${restaurantSlug})`)
         
-        if (paymentIntent.metadata?.order_id) {
-          // Update payment status
+        if (orderId && restaurantId) {
+          // Get restaurant context from metadata
+          const restaurant = await getRestaurantById(restaurantId)
+          if (!restaurant) {
+            console.error(`❌ Restaurant not found: ${restaurantId} (${restaurantSlug})`)
+            break
+          }
+
+          // Update payment status with restaurant context
           await updatePaymentStatus(
-            paymentIntent.metadata.order_id,
+            orderId,
             'completed',
-            paymentIntent.id
+            paymentIntent.id,
+            restaurant
           )
-          console.log('✅ Updated payment status for order:', paymentIntent.metadata.order_id)
+          console.log(`✅ Updated payment status for order: ${orderId} (${restaurant.name})`)
           
-          // Send order confirmation email
+          // Send restaurant-branded order confirmation email
           try {
-            console.log('🔍 Fetching order for email notification:', paymentIntent.metadata.order_id)
-            const order = await OrderService.getOrderWithItems(paymentIntent.metadata.order_id)
+            console.log(`🔍 Fetching order for ${restaurant.name} email notification:`, orderId)
+            const order = await OrderService.getOrderWithItems(orderId, restaurantId)
             
             if (!order) {
-              console.error('❌ No order found with ID:', paymentIntent.metadata.order_id)
-              return
+              console.error('❌ No order found with ID:', orderId)
+              break
             }
             
             console.log('📋 Order retrieved:', {
               id: order.id,
+              restaurant: restaurant.name,
               hasCustomer: !!order.customer,
               customerEmail: order.customer?.email,
               orderStatus: order.status
             })
             
             if (order && order.customer?.email) {
-              console.log('📧 Sending confirmation email to:', order.customer.email)
-              console.log('🔧 Email service config check:', {
-                hasResendKey: !!process.env.RESEND_API_KEY,
-                fromEmail: process.env.RESEND_FROM_EMAIL
-              })
+              console.log(`📧 Sending ${restaurant.name} confirmation email to:`, order.customer.email)
               
-              const emailResult = await NotificationService.sendOrderConfirmation(order, order.customer.email)
+              const emailResult = await NotificationService.sendOrderConfirmation(
+                order, 
+                order.customer.email,
+                restaurant
+              )
               
               if (emailResult.success) {
-                console.log('✅ Order confirmation email sent successfully:', emailResult.data)
+                console.log(`✅ ${restaurant.name} confirmation email sent successfully:`, emailResult.data)
               } else {
-                console.error('❌ Failed to send confirmation email:', emailResult.error)
+                console.error(`❌ Failed to send ${restaurant.name} confirmation email:`, emailResult.error)
               }
             } else {
-              console.warn('⚠️ No customer email found for order:', paymentIntent.metadata.order_id)
+              console.warn('⚠️ No customer email found for order:', orderId)
               console.warn('📋 Order customer data:', order.customer)
             }
           } catch (emailError) {
@@ -85,16 +99,24 @@ export async function POST(request: NextRequest) {
         break
 
       case 'payment_intent.payment_failed':
-        const failedPayment = event.data.object
-        console.log('❌ Payment failed:', failedPayment.id)
+        const failedPaymentIntent = event.data.object
+        const failedOrderId = failedPaymentIntent.metadata?.order_id
+        const failedRestaurantId = failedPaymentIntent.metadata?.restaurant_id
+        const failedRestaurantSlug = failedPaymentIntent.metadata?.restaurant_slug
+
+        console.log(`❌ Payment failed for order ${failedOrderId} (restaurant: ${failedRestaurantSlug})`)
         
-        if (failedPayment.metadata?.order_id) {
-          await updatePaymentStatus(
-            failedPayment.metadata.order_id,
-            'failed',
-            failedPayment.id
-          )
-          console.log('❌ Updated failed payment status for order:', failedPayment.metadata.order_id)
+        if (failedOrderId && failedRestaurantId) {
+          const restaurant = await getRestaurantById(failedRestaurantId)
+          if (restaurant) {
+            await updatePaymentStatus(
+              failedOrderId,
+              'failed',
+              failedPaymentIntent.id,
+              restaurant
+            )
+            console.log(`❌ Updated failed payment status for order: ${failedOrderId} (${restaurant.name})`)
+          }
         }
         break
 

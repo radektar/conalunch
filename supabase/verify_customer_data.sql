@@ -40,3 +40,4 @@ SELECT c.id
 FROM customers c 
 WHERE c.email = 'test@example.com';
 
+

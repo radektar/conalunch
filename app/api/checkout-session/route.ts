@@ -11,8 +11,15 @@ export async function GET(request: NextRequest) {
 
   try {
     const session = await stripe.checkout.sessions.retrieve(sessionId)
+    
+    // Log restaurant context if available in metadata
+    if (session.metadata?.restaurant_slug) {
+      console.log(`🔍 Retrieved checkout session for ${session.metadata.restaurant_slug}:`, sessionId)
+    }
+    
     return NextResponse.json(session)
   } catch (error) {
+    console.error("Error retrieving checkout session:", error)
     return NextResponse.json({ error: "Failed to retrieve session" }, { status: 500 })
   }
 }

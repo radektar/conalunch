@@ -9,7 +9,7 @@ ConaLunch to **multi-tenant system zamówień** umożliwiający wielu restauracj
 ### 🏢 Multi-Tenant Architecture
 - **Subdomeny**: Każda restauracja ma własną subdomenę
 - **Izolacja danych**: Pełne rozdzielenie danych między restauracjami  
-- **Niezależne płatności**: Każda restauracja może mieć własne konto Stripe
+- **Centralne płatności**: Wszystkie płatności przez jedno konto Stripe z identyfikacją restauracji
 - **Branded emails**: Personalizowane powiadomienia email dla każdej restauracji
 - **Indywidualne godziny**: Każda restauracja może mieć własne godziny zamówień
 
@@ -60,15 +60,16 @@ ConaLunch to kompletny system zamówień zintegrowany z nowoczesnymi platformami
 
 ## 🚀 Production Status
 
-- ✅ **Frontend**: Kompletny interfejs użytkownika z responsywnym designem
-- ✅ **Backend**: API endpoints dla zamówień, menu i płatności  
+- ✅ **Frontend**: Kompletny interfejs użytkownika z responsywnym designem + **Multi-tenant UI** + **Dynamic Menu Loading** ✅
+- ✅ **Backend**: API endpoints dla zamówień, menu i płatności + **Multi-tenant API** + **Business Logic** ✅
 - ✅ **Database**: Pełna integracja z Supabase + **Multi-tenant support** ✅
-- ✅ **Multi-tenancy**: Subdomain routing i tenant resolution - **IMPLEMENTED** ✅
-- ✅ **Payments**: Wszystkie metody płatności przez Stripe
-- ✅ **Email Notifications**: System powiadomień email przez Resend - **FULLY WORKING** ✅
+- ✅ **Multi-tenancy**: Subdomain routing, tenant resolution + **Complete Backend + Frontend Multi-tenancy** - **FULLY IMPLEMENTED** ✅
+- ✅ **Business Logic**: Restaurant hours, validation, analytics + **Restaurant-specific rules** - **IMPLEMENTED** ✅
+- ✅ **Payments**: Wszystkie metody płatności przez Stripe + **Restaurant metadata** ✅
+- ✅ **Email Notifications**: System powiadomień email przez Resend + **Restaurant branding** - **FULLY WORKING** ✅
 - ✅ **Deployment**: Gotowe do wdrożenia na Vercel - **PRODUCTION READY** ✅
 - 🌐 **Live URL**: https://conalunchweb.vercel.app
-- 🏢 **Multi-tenant ready**: Phase 1 & 2 completed - ready for multiple restaurants
+- 🏢 **Multi-tenant ready**: Phase 1, 2, 3, 4 & 5 completed - **Complete backend + frontend multi-tenancy implemented**
 
 ## 🛠️ Stack Technologiczny
 
@@ -86,6 +87,8 @@ ConaLunch to kompletny system zamówień zintegrowany z nowoczesnymi platformami
 - **Real-time subscriptions** - Możliwość live updates per restaurant
 - **RESTful API** - Tenant-aware endpoints dla zamówień i menu
 - **Subdomain routing** - Middleware do rozpoznawania restauracji
+- **Business Logic** - Restaurant-specific hours, validation, analytics
+- **Order Validation** - Restaurant rules, minimum amounts, pickup times
 
 ### Płatności & Integracje
 - **Stripe Payment Gateway** - Centralna obsługa wszystkich płatności
@@ -157,6 +160,7 @@ TEST_MODE=true
 ├── components/
 │   ├── ui/                 # Komponenty shadcn/ui
 │   ├── quantity-stepper.tsx # Stepper ilości
+│   ├── RestaurantPage.tsx  # 🆕 Main restaurant page with dynamic menu
 │   └── simple-stripe-checkout.tsx # Formularz płatności
 ├── lib/
 │   ├── stripe.ts           # Konfiguracja Stripe
@@ -164,6 +168,8 @@ TEST_MODE=true
 │   ├── tenant.ts           # 🆕 Tenant resolution utilities
 │   ├── order-service.ts    # Serwis do obsługi zamówień (multi-tenant)
 │   └── notification-service.ts # Serwis powiadomień email
+├── contexts/               # 🆕 React context providers
+│   └── RestaurantContext.tsx # 🆕 Restaurant context for multi-tenancy
 ├── middleware.ts           # 🆕 Subdomain routing middleware
 ├── supabase/
 │   ├── schema.sql          # Database schema
@@ -184,10 +190,19 @@ Modal z formularzem płatności kartą, obsługujący formatowanie numeru karty 
 Custom hook zarządzający logiką dostępności zamówień i odliczaniem czasu.
 
 ### OrderService
-Serwis do obsługi wszystkich operacji związanych z zamówieniami w bazie danych.
+Serwis do obsługi wszystkich operacji związanych z zamówieniami w bazie danych z pełnym wsparciem multi-tenancy i logiką biznesową restauracji.
 
 ### NotificationService
-Serwis do wysyłania powiadomień email przez Resend z profesjonalnymi szablonami HTML.
+Serwis do wysyłania powiadomień email przez Resend z profesjonalnymi szablonami HTML i brandingiem restauracji.
+
+### Restaurant Business Logic
+Zaawansowana logika biznesowa obejmująca godziny działania, walidację zamówień, analitykę i reguły specyficzne dla restauracji.
+
+### RestaurantPage
+Główny komponent strony restauracji z dynamicznym ładowaniem menu, kontekstem restauracji i brandingiem.
+
+### RestaurantContext
+React context provider zapewniający globalny dostęp do danych restauracji w całej aplikacji z hook'iem `useRestaurant()`.
 
 ## 🔧 Konfiguracja
 

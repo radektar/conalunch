@@ -17,7 +17,7 @@ export class OrderService {
   /**
    * Get all available menu items
    */
-  static async getMenuItems(): Promise<MenuItem[]> {
+  static async getMenuItems(restaurantId?: string): Promise<MenuItem[]> {
     try {
       if (!isSupabaseConfigured) {
         // Return mock menu items when Supabase is not configured
@@ -45,11 +45,17 @@ export class OrderService {
         ] as MenuItem[]
       }
 
-      const { data, error } = await supabase
+      let query = supabase
         .from('menu_items')
         .select('*')
         .eq('available', true)
-        .order('name')
+
+      // Add restaurant filter if provided (for multi-tenant support)
+      if (restaurantId) {
+        query = query.eq('restaurant_id', restaurantId)
+      }
+
+      const { data, error } = await query.order('name')
 
       if (error) throw error
       return data || []
@@ -236,15 +242,21 @@ export class OrderService {
    */
   static async updateOrderStatus(
     orderId: string, 
-    status: OrderStatus
+    status: OrderStatus,
+    restaurantId?: string
   ): Promise<UpdateOrderResponse> {
     try {
-      const { data, error } = await supabase
+      let query = supabase
         .from('orders')
         .update({ status })
         .eq('id', orderId)
-        .select()
-        .single()
+
+      // Add restaurant filter if provided (for multi-tenant security)
+      if (restaurantId) {
+        query = query.eq('restaurant_id', restaurantId)
+      }
+
+      const { data, error } = await query.select().single()
 
       if (error) throw error
 
@@ -266,7 +278,7 @@ export class OrderService {
     paymentProvider: 'apple' | 'google' | 'blik' | 'stripe'
     amount: number
     stripePaymentIntentId?: string
-  }): Promise<{ success: boolean; paymentId?: string; error?: string }> {
+  }, restaurantId?: string): Promise<{ success: boolean; paymentId?: string; error?: string }> {
     try {
       const paymentInsert: PaymentInsert = {
         order_id: paymentData.orderId,
@@ -301,7 +313,8 @@ export class OrderService {
   static async updatePaymentStatus(
     paymentId: string,
     status: PaymentStatus,
-    stripePaymentIntentId?: string
+    stripePaymentIntentId?: string,
+    restaurantId?: string
   ): Promise<{ success: boolean; error?: string }> {
     try {
       const updateData: any = { payment_status: status }
@@ -329,9 +342,9 @@ export class OrderService {
   /**
    * Get order with items and payment info
    */
-  static async getOrderWithItems(orderId: string): Promise<OrderWithItems | null> {
+  static async getOrderWithItems(orderId: string, restaurantId?: string): Promise<OrderWithItems | null> {
     try {
-      const { data, error } = await supabase
+      let query = supabase
         .from('orders')
         .select(`
           *,
@@ -349,7 +362,13 @@ export class OrderService {
           payment:payments (*)
         `)
         .eq('id', orderId)
-        .single()
+
+      // Add restaurant filter if provided (for multi-tenant security)
+      if (restaurantId) {
+        query = query.eq('restaurant_id', restaurantId)
+      }
+
+      const { data, error } = await query.single()
 
       if (error) throw error
       return data as OrderWithItems
@@ -362,9 +381,9 @@ export class OrderService {
   /**
    * Get orders by customer email (for order history)
    */
-  static async getCustomerOrders(customerEmail: string): Promise<OrderWithItems[]> {
+  static async getCustomerOrders(customerEmail: string, restaurantId?: string): Promise<OrderWithItems[]> {
     try {
-      const { data, error } = await supabase
+      let query = supabase
         .from('orders')
         .select(`
           *,
@@ -382,13 +401,182 @@ export class OrderService {
           payment:payments (*)
         `)
         .eq('customer.email', customerEmail)
-        .order('created_at', { ascending: false })
+        
+      // Add restaurant filter if provided (for multi-tenant support)
+      if (restaurantId) {
+        query = query.eq('restaurant_id', restaurantId)
+      }
+      
+      const { data, error } = await query.order('created_at', { ascending: false })
 
       if (error) throw error
       return (data as OrderWithItems[]) || []
     } catch (error) {
       console.error('Error fetching customer orders:', error)
       return []
+    }
+  }
+
+  /**
+   * Get daily orders for a specific restaurant
+   */
+  static async getDailyOrders(restaurantId: string, date?: string): Promise<OrderWithItems[]> {
+    try {
+      const targetDate = date || new Date().toISOString().split('T')[0]
+      
+      const { data, error } = await supabase
+        .from('orders')
+        .select(`
+          *,
+          customer:customers (
+            id,
+            email,
+            phone,
+            first_name,
+            last_name
+          ),
+          order_items (
+            *,
+            menu_item:menu_items (*)
+          ),
+          payment:payments (*)
+        `)
+        .eq('restaurant_id', restaurantId)
+        .eq('order_date', targetDate)
+        .order('created_at', { ascending: false })
+
+      if (error) throw error
+      return (data as OrderWithItems[]) || []
+    } catch (error) {
+      console.error('Error fetching daily orders:', error)
+      return []
+    }
+  }
+
+  /**
+   * Get restaurant statistics for a date range
+   */
+  static async getRestaurantStats(
+    restaurantId: string, 
+    startDate: string, 
+    endDate: string
+  ): Promise<{
+    totalOrders: number
+    totalRevenue: number
+    averageOrderValue: number
+    ordersByMethod: Record<string, number>
+    ordersByStatus: Record<string, number>
+  }> {
+    try {
+      const { data, error } = await supabase
+        .from('orders')
+        .select('*')
+        .eq('restaurant_id', restaurantId)
+        .gte('order_date', startDate)
+        .lte('order_date', endDate)
+
+      if (error) throw error
+
+      const orders = data || []
+      const totalOrders = orders.length
+      const totalRevenue = orders.reduce((sum: number, order: any) => sum + order.total_amount, 0)
+      const averageOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0
+
+      const ordersByMethod = orders.reduce((acc: Record<string, number>, order: any) => {
+        acc[order.order_method] = (acc[order.order_method] || 0) + 1
+        return acc
+      }, {} as Record<string, number>)
+
+      const ordersByStatus = orders.reduce((acc: Record<string, number>, order: any) => {
+        acc[order.status] = (acc[order.status] || 0) + 1
+        return acc
+      }, {} as Record<string, number>)
+
+      return {
+        totalOrders,
+        totalRevenue,
+        averageOrderValue,
+        ordersByMethod,
+        ordersByStatus
+      }
+    } catch (error) {
+      console.error('Error fetching restaurant stats:', error)
+      return {
+        totalOrders: 0,
+        totalRevenue: 0,
+        averageOrderValue: 0,
+        ordersByMethod: {},
+        ordersByStatus: {}
+      }
+    }
+  }
+
+  /**
+   * Check if restaurant is within ordering hours
+   */
+  static isWithinOrderingHours(restaurant: any): boolean {
+    if (!restaurant.ordering_hours) return true // If no hours set, always allow
+    
+    const now = new Date()
+    const currentTime = now.toTimeString().slice(0, 5) // HH:MM format
+    
+    const { start, end } = restaurant.ordering_hours
+    if (!start || !end) return true
+    
+    return currentTime >= start && currentTime <= end
+  }
+
+  /**
+   * Get available pickup times for a restaurant
+   */
+  static getAvailablePickupTimes(restaurant: any, orderDate: string): string[] {
+    if (!restaurant.fulfillment_hours) {
+      // Default times if not configured
+      return ['12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30']
+    }
+
+    const { start, end } = restaurant.fulfillment_hours
+    if (!start || !end) {
+      return ['12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30']
+    }
+
+    const times: string[] = []
+    let currentTime = new Date(`1970-01-01T${start}:00`)
+    const endTime = new Date(`1970-01-01T${end}:00`)
+
+    while (currentTime <= endTime) {
+      times.push(currentTime.toTimeString().slice(0, 5))
+      currentTime.setMinutes(currentTime.getMinutes() + 30) // 30-minute intervals
+    }
+
+    return times
+  }
+
+  /**
+   * Validate order data against restaurant rules
+   */
+  static validateOrderForRestaurant(orderData: OrderFormData, restaurant: any): { valid: boolean; errors: string[] } {
+    const errors: string[] = []
+
+    // Check ordering hours
+    if (!this.isWithinOrderingHours(restaurant)) {
+      errors.push(`Zamówienia przyjmowane są od ${restaurant.ordering_hours?.start} do ${restaurant.ordering_hours?.end}`)
+    }
+
+    // Check pickup time availability
+    const availableTimes = this.getAvailablePickupTimes(restaurant, orderData.orderDate)
+    if (!availableTimes.includes(orderData.pickupTime)) {
+      errors.push('Wybrany czas odbioru nie jest dostępny')
+    }
+
+    // Validate minimum order amount (if restaurant has this rule)
+    if (restaurant.minimum_order_amount && orderData.totalAmount < restaurant.minimum_order_amount) {
+      errors.push(`Minimalna wartość zamówienia: ${restaurant.minimum_order_amount} zł`)
+    }
+
+    return {
+      valid: errors.length === 0,
+      errors
     }
   }
 }

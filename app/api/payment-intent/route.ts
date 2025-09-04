@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { stripe } from "../../../lib/stripe"
 import { updatePaymentStatus } from "../../../actions/fetch-client-secret"
+import { getRestaurantById } from "@/lib/tenant"
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
@@ -13,14 +14,23 @@ export async function GET(request: NextRequest) {
   try {
     const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId)
     
-    // If payment succeeded, update our database
+    // If payment succeeded, update our database with restaurant context from metadata
     if (paymentIntent.status === 'succeeded' && paymentIntent.metadata?.order_id) {
+      const restaurantId = paymentIntent.metadata.restaurant_id
+      const restaurant = restaurantId ? await getRestaurantById(restaurantId) : null
+      
+      if (!restaurant) {
+        console.error(`❌ Restaurant not found for payment: ${restaurantId}`)
+        return NextResponse.json({ error: "Restaurant not found" }, { status: 404 })
+      }
+      
       await updatePaymentStatus(
         paymentIntent.metadata.order_id, 
         'completed',
-        paymentIntent.id
+        paymentIntent.id,
+        restaurant
       )
-      console.log("✅ Updated payment status for order:", paymentIntent.metadata.order_id)
+      console.log(`✅ Updated payment status for order: ${paymentIntent.metadata.order_id} (${restaurant.name})`)
     }
     
     return NextResponse.json(paymentIntent)

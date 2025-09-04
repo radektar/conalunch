@@ -211,14 +211,53 @@ Consider separate environments:
 2. Check [Supabase documentation](https://supabase.com/docs)
 3. Verify schema is correctly applied
 
+## 🏢 Multi-Tenant Setup (Optional)
+
+ConaLunch supports multiple restaurants via subdomains. To enable multi-tenant functionality:
+
+### 1. Database Migration
+Run the multi-tenant migration in Supabase SQL Editor:
+```sql
+-- Copy and run content from supabase/multi_tenant_migration.sql
+```
+
+### 2. Domain Configuration
+1. **Vercel Domains**: Add custom domains in Vercel Dashboard
+   - Example: `cechowa.conaobiad.com`, `bistro.conaobiad.com`
+2. **Wildcard Domain**: Configure `*.conaobiad.com` pointing to your Vercel deployment
+3. **DNS Setup**: Configure DNS with your domain provider
+
+### 3. Restaurant Setup
+Add restaurants to the database:
+```sql
+-- Add new restaurant
+INSERT INTO restaurants (name, slug, contact_email) 
+VALUES ('New Restaurant', 'newrestaurant', 'contact@newrestaurant.com');
+
+-- Add domain mapping
+INSERT INTO restaurant_domains (restaurant_id, host, is_primary) 
+VALUES (
+  (SELECT id FROM restaurants WHERE slug = 'newrestaurant'),
+  'newrestaurant.conaobiad.com',
+  true
+);
+```
+
+### 4. Testing Multi-Tenancy
+1. Visit different subdomains (e.g., `cechowa.conaobiad.com`)
+2. Verify each shows restaurant-specific data
+3. Test order placement with restaurant isolation
+4. Check Stripe payments include restaurant metadata
+
 ## 🎉 Success!
 
 Once deployed successfully, you'll have:
 - ✅ Production-ready lunch ordering system
 - ✅ Full database persistence via Supabase
-- ✅ Stripe payment processing
+- ✅ **Multi-tenant support** with subdomain routing
+- ✅ Stripe payment processing with restaurant identification
 - ✅ Real-time order tracking capability
 - ✅ Automatic deployments from GitHub
 - ✅ Global CDN distribution via Vercel
 
-Your ConaLunch application is now live and ready for customers! 🍽️
+Your ConaLunch application is now live and ready for multiple restaurants! 🍽️

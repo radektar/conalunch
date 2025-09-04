@@ -7,14 +7,24 @@ Ten dokument zawiera dokładny prompt niezbędny do odtworzenia całego projektu
 ## 📝 Główny Prompt
 
 \`\`\`
-Stwórz kompletną aplikację webową do zamawiania lunchy online dla restauracji. Aplikacja ma być mobile-first z następującymi wymaganiami:
+Stwórz kompletną aplikację webową do zamawiania lunchy online z obsługą wielu restauracji (multi-tenant). Aplikacja ma być mobile-first z następującymi wymaganiami:
 
 ## Specyfikacja Techniczna:
 - Next.js 15 z App Router
 - TypeScript
 - Tailwind CSS + shadcn/ui
-- Integracja z Stripe do płatności
+- Integracja z Stripe do płatności (jeden account, identyfikacja przez metadata)
+- Supabase PostgreSQL z multi-tenant schema
+- Middleware do obsługi subdomen
 - Responsive design (mobile-first)
+
+## Multi-Tenant Architecture:
+- **Subdomeny**: Każda restauracja na własnej subdomenie (np. cechowa.conaobiad.com)
+- **Izolacja danych**: Pełne rozdzielenie danych między restauracjami
+- **Tenant resolution**: Middleware + lib/tenant.ts do identyfikacji restauracji
+- **Database schema**: Tabele restaurants, restaurant_domains + restaurant_id w istniejących tabelach
+- **Centralne płatności**: Jeden Stripe account z metadata dla identyfikacji restauracji
+- **Branded emails**: Powiadomienia email z brandingiem restauracji
 
 ## Funkcjonalności Biznesowe:
 

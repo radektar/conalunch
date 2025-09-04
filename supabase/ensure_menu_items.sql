@@ -21,3 +21,4 @@ DO UPDATE SET
 -- Verify the items were created
 SELECT * FROM menu_items WHERE id IN ('dish-1', 'dish-2');
 
+
