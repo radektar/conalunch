@@ -4,13 +4,15 @@ This document provides a comprehensive overview of the ConaLunch system architec
 
 ## 🎯 System Overview
 
-ConaLunch is a modern restaurant ordering system built with:
+ConaLunch is a **multi-tenant restaurant ordering system** built with:
 - **Frontend**: Next.js 15 with TypeScript and Tailwind CSS
-- **Backend**: Supabase PostgreSQL database with Row Level Security
-- **Payments**: Stripe API integration with multiple payment methods
-- **Email Service**: Resend API for automated order notifications
-- **Hosting**: Vercel platform with automatic deployments
-- **Real-time**: Supabase real-time capabilities for live updates
+- **Backend**: Supabase PostgreSQL database with **Multi-Tenant Architecture**
+- **Tenant Resolution**: Subdomain-based routing with middleware
+- **Data Isolation**: Complete separation of data between restaurants
+- **Payments**: Stripe API integration with restaurant-specific accounts
+- **Email Service**: Resend API with restaurant-branded notifications
+- **Hosting**: Vercel platform with wildcard domain support
+- **Real-time**: Supabase real-time capabilities per restaurant tenant
 
 ## 🏛️ Architecture Diagram
 
@@ -23,9 +25,11 @@ graph TB
     end
     
     subgraph "Vercel Platform"
-        App[ConaLunch App<br/>Next.js 15]
-        API[API Routes<br/>/api/orders<br/>/api/menu]
+        MW[Middleware<br/>Subdomain Detection]
+        App[ConaLunch App<br/>Next.js 15<br/>Multi-Tenant]
+        API[API Routes<br/>/api/orders<br/>/api/menu<br/>Tenant-Aware]
         ServerActions[Server Actions<br/>fetch-client-secret<br/>createOrderWithPayment]
+        TenantLib[Tenant Resolution<br/>lib/tenant.ts]
     end
     
     subgraph "Supabase Backend"
@@ -34,9 +38,11 @@ graph TB
         RLS[Row Level Security]
         
         subgraph "Database Tables"
-            Customers[customers]
-            Orders[orders]
-            MenuItems[menu_items]
+            Restaurants[🆕 restaurants]
+            RestaurantDomains[🆕 restaurant_domains]
+            Customers[customers + restaurant_id]
+            Orders[orders + restaurant_id]
+            MenuItems[menu_items + restaurant_id]
             OrderItems[order_items]
             Payments[payments]
             OrderEvents[order_events]
@@ -445,4 +451,82 @@ TEST_MODE=true
 - **Caching Strategy**: Redis caching for menu items and frequent queries
 - **Load Balancing**: Automatic via Vercel platform
 
-This architecture provides a robust, scalable foundation for the ConaLunch ordering system with clear separation of concerns and modern development practices.
+## 🏢 Multi-Tenant Architecture
+
+### Tenant Isolation Strategy
+
+ConaLunch implements a **shared database, separate schema** approach:
+
+- **Database Level**: Single Supabase database with tenant-aware tables
+- **Data Isolation**: `restaurant_id` foreign key in all tenant-owned tables
+- **Domain Resolution**: Subdomain-to-tenant mapping via `restaurant_domains` table
+- **Request Context**: Middleware extracts tenant from subdomain/domain
+
+### Tenant Resolution Flow
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Middleware
+    participant TenantLib
+    participant Database
+    participant API
+
+    User->>Middleware: GET cechowa.conaobiad.com/
+    Middleware->>Middleware: Extract subdomain: "cechowa"
+    Middleware->>User: Add x-restaurant-slug header
+    User->>API: Request with tenant header
+    API->>TenantLib: getTenantFromHeaders()
+    TenantLib->>Database: SELECT * FROM restaurants WHERE slug = 'cechowa'
+    Database->>TenantLib: Restaurant data
+    TenantLib->>API: Restaurant context
+    API->>Database: Query with restaurant_id filter
+    Database->>API: Tenant-specific data
+    API->>User: Response with restaurant branding
+```
+
+### Multi-Tenant Database Schema
+
+```sql
+-- Core tenant table
+CREATE TABLE restaurants (
+    id UUID PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    slug VARCHAR(100) UNIQUE NOT NULL,
+    status VARCHAR(20) DEFAULT 'active',
+    -- Restaurant-specific configuration
+    ordering_hours JSONB,
+    fulfillment_hours JSONB,
+    contact_email VARCHAR(255),
+    stripe_connect_account_id VARCHAR(255)
+);
+
+-- Domain mapping for subdomains
+CREATE TABLE restaurant_domains (
+    id UUID PRIMARY KEY,
+    restaurant_id UUID REFERENCES restaurants(id),
+    host VARCHAR(255) UNIQUE NOT NULL,
+    is_primary BOOLEAN DEFAULT false
+);
+
+-- All tenant-owned tables include restaurant_id
+ALTER TABLE customers ADD restaurant_id UUID REFERENCES restaurants(id);
+ALTER TABLE menu_items ADD restaurant_id UUID REFERENCES restaurants(id);
+ALTER TABLE orders ADD restaurant_id UUID REFERENCES restaurants(id);
+```
+
+### Tenant-Aware Services
+
+- **OrderService**: All methods accept optional `restaurantId` parameter
+- **NotificationService**: Restaurant-branded email templates
+- **API Routes**: Automatic tenant resolution from request context
+- **Frontend**: Dynamic branding based on tenant data
+
+### Scaling Strategy
+
+- **Horizontal Scaling**: Add new restaurants without code changes
+- **Data Isolation**: Complete separation prevents cross-tenant data leaks
+- **Performance**: Composite indexes on `(restaurant_id, *)` for fast queries
+- **Caching**: Tenant resolution cached per request/session
+
+This multi-tenant architecture provides a robust, scalable foundation for unlimited restaurant onboarding with complete data isolation and tenant-specific customization.

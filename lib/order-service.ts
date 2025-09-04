@@ -67,7 +67,7 @@ export class OrderService {
     phone?: string
     firstName?: string
     lastName?: string
-  }): Promise<string | null> {
+  }, restaurantId?: string): Promise<string | null> {
     try {
       console.log('🔍 upsertCustomer called with:', customerData)
       
@@ -77,6 +77,7 @@ export class OrderService {
       }
 
       const customerInsert: CustomerInsert = {
+        restaurant_id: restaurantId || 'default-restaurant-id', // TODO: Get default restaurant ID
         email: customerData.email || null,
         phone: customerData.phone || null,
         first_name: customerData.firstName || null,
@@ -132,7 +133,7 @@ export class OrderService {
   /**
    * Create a new order
    */
-  static async createOrder(orderData: OrderFormData): Promise<CreateOrderResponse> {
+  static async createOrder(orderData: OrderFormData, restaurantId?: string): Promise<CreateOrderResponse> {
     try {
       if (!isSupabaseConfigured) {
         // Return mock success when Supabase is not configured
@@ -162,12 +163,13 @@ export class OrderService {
       // Create customer if provided
       console.log('Customer info provided:', orderData.customerInfo)
       const customerId = orderData.customerInfo 
-        ? await this.upsertCustomer(orderData.customerInfo)
+        ? await this.upsertCustomer(orderData.customerInfo, restaurantId)
         : null
       console.log('Customer ID created/found:', customerId)
 
       // Prepare order data
       const orderInsert: OrderInsert = {
+        restaurant_id: restaurantId || 'default-restaurant-id', // TODO: Get default restaurant ID
         customer_id: customerId,
         order_method: orderData.method,
         pickup_time: orderData.pickupTime,

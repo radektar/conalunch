@@ -1,10 +1,17 @@
-# 🍽️ Restauracja Cechowa - System Zamówień Lunchowych
+# 🍽️ ConaLunch - Multi-Tenant Restaurant Ordering System
 
-Nowoczesna aplikacja webowa do zamawiania lunchy online w Restauracji Cechowej. Aplikacja została zaprojektowana z myślą o urządzeniach mobilnych i oferuje intuicyjny interfejs do składania zamówień na lunch.
+Nowoczesna aplikacja webowa do zamawiania lunchy online obsługująca wiele restauracji. Aplikacja została zaprojektowana z myślą o urządzeniach mobilnych i oferuje intuicyjny interfejs do składania zamówień na lunch z obsługą wielu restauracji poprzez subdomeny.
 
 ## 📱 O Projekcie
 
-Aplikacja umożliwia klientom restauracji składanie zamówień lunchowych online w określonych godzinach (6:00-11:00). System obsługuje różne metody realizacji zamówień oraz płatności, zapewniając wygodne doświadczenie użytkownika.
+ConaLunch to **multi-tenant system zamówień** umożliwiający wielu restauracjom obsługę zamówień lunchowych online. Każda restauracja działa na własnej subdomenie (np. `cechowa.conaobiad.com`) z niezależnymi danymi, menu, płatnościami i powiadomieniami email.
+
+### 🏢 Multi-Tenant Architecture
+- **Subdomeny**: Każda restauracja ma własną subdomenę
+- **Izolacja danych**: Pełne rozdzielenie danych między restauracjami  
+- **Niezależne płatności**: Każda restauracja może mieć własne konto Stripe
+- **Branded emails**: Personalizowane powiadomienia email dla każdej restauracji
+- **Indywidualne godziny**: Każda restauracja może mieć własne godziny zamówień
 
 ## ✨ Główne Funkcjonalności
 
@@ -55,11 +62,13 @@ ConaLunch to kompletny system zamówień zintegrowany z nowoczesnymi platformami
 
 - ✅ **Frontend**: Kompletny interfejs użytkownika z responsywnym designem
 - ✅ **Backend**: API endpoints dla zamówień, menu i płatności  
-- ✅ **Database**: Pełna integracja z Supabase
+- ✅ **Database**: Pełna integracja z Supabase + **Multi-tenant support** ✅
+- ✅ **Multi-tenancy**: Subdomain routing i tenant resolution - **IMPLEMENTED** ✅
 - ✅ **Payments**: Wszystkie metody płatności przez Stripe
 - ✅ **Email Notifications**: System powiadomień email przez Resend - **FULLY WORKING** ✅
 - ✅ **Deployment**: Gotowe do wdrożenia na Vercel - **PRODUCTION READY** ✅
 - 🌐 **Live URL**: https://conalunchweb.vercel.app
+- 🏢 **Multi-tenant ready**: Phase 1 & 2 completed - ready for multiple restaurants
 
 ## 🛠️ Stack Technologiczny
 
@@ -71,10 +80,12 @@ ConaLunch to kompletny system zamówień zintegrowany z nowoczesnymi platformami
 - **Lucide React** - Ikony
 
 ### Backend & Database
-- **Supabase** - PostgreSQL database-as-a-service
+- **Supabase** - PostgreSQL database-as-a-service z multi-tenant support
+- **Multi-tenant schema** - Rozdzielenie danych między restauracjami
 - **Row Level Security** - Zabezpieczenia na poziomie bazy danych
-- **Real-time subscriptions** - Możliwość live updates
-- **RESTful API** - Endpoints dla zamówień i menu
+- **Real-time subscriptions** - Możliwość live updates per restaurant
+- **RESTful API** - Tenant-aware endpoints dla zamówień i menu
+- **Subdomain routing** - Middleware do rozpoznawania restauracji
 
 ### Płatności & Integracje
 - **Stripe Payment Gateway** - Centralna obsługa wszystkich płatności
@@ -139,10 +150,10 @@ TEST_MODE=true
 
 \`\`\`
 ├── app/
-│   ├── layout.tsx          # Layout główny
+│   ├── layout.tsx          # Layout główny z dynamic metadata
 │   ├── page.tsx            # Strona główna
 │   ├── return/             # Strona powrotu z płatności
-│   └── api/                # API routes
+│   └── api/                # API routes (tenant-aware)
 ├── components/
 │   ├── ui/                 # Komponenty shadcn/ui
 │   ├── quantity-stepper.tsx # Stepper ilości
@@ -150,8 +161,13 @@ TEST_MODE=true
 ├── lib/
 │   ├── stripe.ts           # Konfiguracja Stripe
 │   ├── supabase.ts         # Konfiguracja Supabase
-│   ├── order-service.ts    # Serwis do obsługi zamówień
+│   ├── tenant.ts           # 🆕 Tenant resolution utilities
+│   ├── order-service.ts    # Serwis do obsługi zamówień (multi-tenant)
 │   └── notification-service.ts # Serwis powiadomień email
+├── middleware.ts           # 🆕 Subdomain routing middleware
+├── supabase/
+│   ├── schema.sql          # Database schema
+│   └── multi_tenant_migration.sql # 🆕 Multi-tenant migration
 └── actions/
     └── fetch-client-secret.ts # Server Actions
 \`\`\`

@@ -261,7 +261,7 @@ export default function Page() {
       const result = await createOrderWithPayment(orderData, provider)
       
       if (!result.success || !result.clientSecret) {
-        throw new Error(result.error || 'Failed to create payment intent')
+        throw new Error('Failed to create payment intent')
       }
 
       setCurrentOrderId(result.orderId)

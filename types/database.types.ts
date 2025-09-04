@@ -12,6 +12,7 @@ export interface Database {
       customers: {
         Row: {
           id: string
+          restaurant_id: string
           email: string | null
           phone: string | null
           first_name: string | null
@@ -21,6 +22,7 @@ export interface Database {
         }
         Insert: {
           id?: string
+          restaurant_id: string
           email?: string | null
           phone?: string | null
           first_name?: string | null
@@ -30,6 +32,7 @@ export interface Database {
         }
         Update: {
           id?: string
+          restaurant_id?: string
           email?: string | null
           phone?: string | null
           first_name?: string | null
@@ -37,11 +40,20 @@ export interface Database {
           created_at?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "customers_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          }
+        ]
       }
       menu_items: {
         Row: {
           id: string
+          restaurant_id: string
           name: string
           description: string | null
           price: number
@@ -52,6 +64,7 @@ export interface Database {
         }
         Insert: {
           id: string
+          restaurant_id: string
           name: string
           description?: string | null
           price: number
@@ -62,6 +75,7 @@ export interface Database {
         }
         Update: {
           id?: string
+          restaurant_id?: string
           name?: string
           description?: string | null
           price?: number
@@ -70,7 +84,15 @@ export interface Database {
           created_at?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "menu_items_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          }
+        ]
       }
       order_events: {
         Row: {
@@ -116,6 +138,7 @@ export interface Database {
       orders: {
         Row: {
           id: string
+          restaurant_id: string
           customer_id: string | null
           order_method: string
           pickup_time: string
@@ -139,6 +162,7 @@ export interface Database {
         }
         Insert: {
           id?: string
+          restaurant_id: string
           customer_id?: string | null
           order_method: string
           pickup_time: string
@@ -162,6 +186,7 @@ export interface Database {
         }
         Update: {
           id?: string
+          restaurant_id?: string
           customer_id?: string | null
           order_method?: string
           pickup_time?: string
@@ -183,6 +208,13 @@ export interface Database {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
             referencedColumns: ["id"]
           }
         ]
@@ -278,6 +310,98 @@ export interface Database {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      restaurants: {
+        Row: {
+          id: string
+          name: string
+          slug: string
+          status: string
+          logo_url: string | null
+          timezone: string
+          contact_email: string | null
+          contact_phone: string | null
+          address: string | null
+          resend_from_email: string | null
+          resend_reply_to: string | null
+          stripe_connect_account_id: string | null
+          ordering_hours: Json | null
+          fulfillment_hours: Json | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          slug: string
+          status?: string
+          logo_url?: string | null
+          timezone?: string
+          contact_email?: string | null
+          contact_phone?: string | null
+          address?: string | null
+          resend_from_email?: string | null
+          resend_reply_to?: string | null
+          stripe_connect_account_id?: string | null
+          ordering_hours?: Json | null
+          fulfillment_hours?: Json | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          slug?: string
+          status?: string
+          logo_url?: string | null
+          timezone?: string
+          contact_email?: string | null
+          contact_phone?: string | null
+          address?: string | null
+          resend_from_email?: string | null
+          resend_reply_to?: string | null
+          stripe_connect_account_id?: string | null
+          ordering_hours?: Json | null
+          fulfillment_hours?: Json | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      restaurant_domains: {
+        Row: {
+          id: string
+          restaurant_id: string
+          host: string
+          is_primary: boolean
+          verified_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          restaurant_id: string
+          host: string
+          is_primary?: boolean
+          verified_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          restaurant_id?: string
+          host?: string
+          is_primary?: boolean
+          verified_at?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_domains_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
             referencedColumns: ["id"]
           }
         ]
