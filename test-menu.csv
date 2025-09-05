@@ -1,0 +1,11 @@
+name,description,price,category,available
+"Test Kotlet Schabowy","Kotlet testowy z ziemniakami i surówką",19.99,"Dania Główne",true
+"Test Rosół z Makaronem","Testowy rosół z makaronem i warzywami",13.50,"Zupy",true
+"Test Pierogi Ruskie","Testowe pierogi z twarogiem i ziemniakami",16.00,"Dania Główne",true
+"Test Sałatka Grecka","Testowa sałatka z fetą i oliwkami",12.00,"Sałatki",true
+"Test Kawa Americano","Testowa świeżo parzona kawa",9.00,"Napoje",true
+"Test Pizza Margherita","Testowa pizza z mozzarellą i bazylią",22.50,"Pizza",true
+"Test Zupa Pomidorowa","Testowa zupa pomidorowa ze śmietaną",11.00,"Zupy",true
+"Test Burger Klasyczny","Testowy burger z wołowiną i warzywami",18.00,"Burgery",false
+"Test Sok Pomarańczowy","Testowy świeżo wyciskany sok",8.50,"Napoje",true
+"Test Lody Waniliowe","Testowe lody waniliowe z owocami",14.00,"Desery",true

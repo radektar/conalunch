@@ -45,6 +45,15 @@ ConaLunch to **multi-tenant system zamówień** umożliwiający wielu restauracj
 - **Walidacja adresu**: Sprawdzanie wymaganych pól
 - **Wybór czasu dostawy**: 30-minutowe przedziały czasowe
 
+### 👨‍💼 Panel Administracyjny (Operator Interface)
+- **Centralized Management**: Zarządzanie wszystkimi restauracjami z jednego miejsca
+- **Restaurant Creation**: Szybkie dodawanie nowych restauracji z automatyczną konfiguracją subdomen
+- **CSV Menu Import**: Import menu z plików CSV z podglądem i walidacją
+- **Order Management**: Podgląd i zarządzanie zamówieniami per restauracja
+- **Real-time Analytics**: Statystyki zamówień i przychodów w czasie rzeczywistym
+- **Business Hours Management**: Konfiguracja godzin zamówień i realizacji
+- **Email Configuration**: Ustawienia brandowanych powiadomień email per restauracja
+
 ## 🏗️ Architektura Systemu
 
 ConaLunch to kompletny system zamówień zintegrowany z nowoczesnymi platformami cloudowymi:
@@ -67,9 +76,11 @@ ConaLunch to kompletny system zamówień zintegrowany z nowoczesnymi platformami
 - ✅ **Business Logic**: Restaurant hours, validation, analytics + **Restaurant-specific rules** - **IMPLEMENTED** ✅
 - ✅ **Payments**: Wszystkie metody płatności przez Stripe + **Restaurant metadata** ✅
 - ✅ **Email Notifications**: System powiadomień email przez Resend + **Restaurant branding** - **FULLY WORKING** ✅
+- ✅ **Admin Interface**: Operator admin panel with restaurant management + **CSV Menu Import** - **FULLY IMPLEMENTED** ✅
 - ✅ **Deployment**: Gotowe do wdrożenia na Vercel - **PRODUCTION READY** ✅
 - 🌐 **Live URL**: https://conalunchweb.vercel.app
-- 🏢 **Multi-tenant ready**: Phase 1, 2, 3, 4 & 5 completed - **Complete backend + frontend multi-tenancy implemented**
+- 👨‍💼 **Admin Panel**: https://yoursite.com/admin (requires ADMIN_ACCESS_KEY)
+- 🏢 **Multi-tenant ready**: Phase 1, 2, 3, 4, 5 & 6 completed - **Complete multi-restaurant system with admin interface**
 
 ## 🛠️ Stack Technologiczny
 
@@ -147,6 +158,9 @@ RESEND_FROM_EMAIL=ConaLunch <noreply@yourdomain.com>
 
 # Application Settings
 TEST_MODE=true
+
+# Admin Interface (Phase 6)
+ADMIN_ACCESS_KEY=your-secure-admin-key
 \`\`\`
 
 ## 📋 Struktura Projektu
@@ -156,7 +170,12 @@ TEST_MODE=true
 │   ├── layout.tsx          # Layout główny z dynamic metadata
 │   ├── page.tsx            # Strona główna
 │   ├── return/             # Strona powrotu z płatności
+│   ├── admin/              # 🆕 Operator admin interface (Phase 6)
+│   │   ├── layout.tsx      # Admin layout with navigation
+│   │   ├── page.tsx        # Operator dashboard
+│   │   └── restaurants/    # Restaurant management
 │   └── api/                # API routes (tenant-aware)
+│       └── admin/          # 🆕 Admin API endpoints
 ├── components/
 │   ├── ui/                 # Komponenty shadcn/ui
 │   ├── quantity-stepper.tsx # Stepper ilości
@@ -277,13 +296,145 @@ curl -X POST http://localhost:3000/api/test-email \
 - **All Payment Methods**: Apple Pay, Google Pay, BLIK, Cards - all working
 - **Environment Variables**: All API keys and secrets properly configured
 
+## 🌐 Konfiguracja Subdomen i DNS
+
+### Przegląd Multi-Tenant Architecture
+ConaLunch obsługuje wiele restauracji poprzez system subdomen. Każda restauracja działa na własnej subdomenie:
+- `cechowa.conaobiad.com` - Restauracja Cechowa
+- `bistro.conaobiad.com` - Bistro XYZ
+- `pizza.conaobiad.com` - Pizzeria ABC
+
+### 🔧 Konfiguracja DNS w Vercel
+
+#### 1. Wildcard Domain Setup
+```bash
+# Konfiguracja DNS u dostawcy domeny:
+*.conaobiad.com → CNAME → cname.vercel-dns.com
+```
+
+#### 2. Dodawanie Domen w Vercel Dashboard
+1. Przejdź do **Vercel Dashboard** → **Settings** → **Domains**
+2. Dodaj główną domenę: `conaobiad.com`
+3. Dodaj wildcard domain: `*.conaobiad.com`
+4. Vercel automatycznie wygeneruje SSL certyfikaty
+
+#### 3. Weryfikacja DNS
+```bash
+# Sprawdź konfigurację DNS
+dig cechowa.conaobiad.com
+dig bistro.conaobiad.com
+
+# Powinno wskazywać na serwery Vercel
+```
+
+### 🏢 Dodawanie Nowej Restauracji
+
+#### Opcja A: Przez Admin Interface ✅ **ZAIMPLEMENTOWANY - Phase 6**
+```bash
+# Ustaw klucz dostępu do panelu administracyjnego
+ADMIN_ACCESS_KEY=your-secure-admin-key
+
+# Dostęp do panelu administracyjnego
+https://yoursite.com/admin
+```
+
+**Proces przez Admin Interface:**
+1. Zaloguj się do panelu administracyjnego
+2. Kliknij "Add New Restaurant"
+3. Wypełnij dane restauracji (nazwa, slug, kontakt)
+4. Skonfiguruj godziny działania
+5. System automatycznie utworzy subdomenę
+6. Zaimportuj menu z pliku CSV
+7. Restauracja gotowa do działania!
+
+#### Opcja B: Manualna Konfiguracja (Tymczasowa)
+```sql
+-- 1. Dodaj restaurację do bazy danych
+INSERT INTO restaurants (name, slug, contact_email, resend_from_email, ordering_hours, fulfillment_hours) 
+VALUES (
+    'Nazwa Restauracji', 
+    'slug-restauracji', 
+    'kontakt@restauracja.com', 
+    'Nazwa Restauracji <noreply@restauracja.com>',
+    '{"start": "06:00", "end": "11:00"}'::jsonb,
+    '{"start": "12:00", "end": "16:00"}'::jsonb
+);
+
+-- 2. Dodaj mapowanie domeny
+INSERT INTO restaurant_domains (restaurant_id, host, is_primary, verified_at)
+VALUES (
+    (SELECT id FROM restaurants WHERE slug = 'slug-restauracji'),
+    'slug-restauracji.conaobiad.com',
+    true,
+    NOW()
+);
+
+-- 3. Dodaj menu items dla restauracji
+INSERT INTO menu_items (restaurant_id, name, description, price, available)
+VALUES (
+    (SELECT id FROM restaurants WHERE slug = 'slug-restauracji'),
+    'Nazwa Dania',
+    'Opis dania',
+    15.99,
+    true
+);
+```
+
+### 🧪 Testowanie Konfiguracji Subdomen
+
+#### 1. Test Resolucji Domeny
+```bash
+# Sprawdź czy subdomena działa
+curl -I https://cechowa.conaobiad.com
+curl -I https://nowarestauracja.conaobiad.com
+```
+
+#### 2. Test Tenant Resolution
+```bash
+# Sprawdź czy middleware rozpoznaje restaurację
+curl https://cechowa.conaobiad.com/api/menu
+# Powinno zwrócić menu dla Restauracji Cechowa
+
+curl https://nowarestauracja.conaobiad.com/api/menu  
+# Powinno zwrócić menu dla nowej restauracji
+```
+
+#### 3. Test Zamówienia Multi-Tenant
+1. Odwiedź różne subdomeny
+2. Sprawdź czy każda pokazuje właściwe menu
+3. Złóż testowe zamówienie
+4. Zweryfikuj w Supabase że `restaurant_id` jest prawidłowe
+
+### 🚨 Ograniczenia i Wymagania
+
+#### Obecne Ograniczenia
+- **Zaawansowane Analytics**: Podstawowe statystyki zaimplementowane, zaawansowane raporty w przygotowaniu
+- **Bulk Operations**: Operacje masowe na wielu restauracjach (planowane)
+- **Advanced Authentication**: Obecnie proste uwierzytelnianie przez klucz środowiskowy
+
+#### Wymagane do Pełnej Funkcjonalności
+- **Phase 7**: Daily Batch Processing dla automatycznego raportowania
+- **Phase 8**: Advanced Security, caching i optymalizacja wydajności
+- **Phase 9**: Zaawansowane analytics i raporty
+
+### 📋 Checklist Konfiguracji Subdomen
+- [ ] Skonfiguruj wildcard DNS `*.conaobiad.com`
+- [ ] Dodaj domeny w Vercel Dashboard
+- [ ] Uruchom `supabase/multi_tenant_migration.sql`
+- [ ] Ustaw `ADMIN_ACCESS_KEY` w zmiennych środowiskowych
+- [ ] Dostęp do panelu administracyjnego `/admin`
+- [ ] Dodaj restauracje przez Admin Interface
+- [ ] Zaimportuj menu z plików CSV
+- [ ] Przetestuj routing subdomen
+- [ ] Zweryfikuj izolację danych między restauracjami
+
 ## 🚀 Deployment
 
 ### Szybkie wdrożenie:
 👉 **[README_DEPLOYMENT.md](README_DEPLOYMENT.md)** - Przewodnik szybkiego wdrożenia
 
 ### Kompletna konfiguracja:
-- **[VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md)** - Szczegółowy przewodnik wdrożenia na Vercel
+- **[VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md)** - Szczegółowy przewodnik wdrożenia na Vercel z konfiguracją DNS
 - **[SUPABASE_SETUP.md](SUPABASE_SETUP.md)** - Konfiguracja bazy danych Supabase
 - **[TIMESTAMP_TRACKING.md](TIMESTAMP_TRACKING.md)** - Zaawansowana analityka zamówień
 
@@ -303,6 +454,9 @@ curl -X POST http://localhost:3000/api/test-email \
 **👨‍💻 Dla deweloperów:**  
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** - Architektura systemu i integracje API
 - **[DOCUMENTATION_GUIDE.md](DOCUMENTATION_GUIDE.md)** - Nawigacja po dokumentacji
+
+**👨‍💼 Dla operatorów:**
+- **[ADMIN_INTERFACE_GUIDE.md](ADMIN_INTERFACE_GUIDE.md)** - Kompletny przewodnik po panelu administracyjnym
 
 **⚙️ Dla DevOps:**
 - **[VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md)** - Wdrażanie na Vercel

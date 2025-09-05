@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2025-09-05
+
+### Added - Phase 6: Operator Admin Interface ✅
+- **Complete Admin Panel**: Full-featured operator interface for managing multiple restaurants from centralized location
+- **Restaurant Management**: CRUD operations for restaurants with automatic subdomain configuration
+- **CSV Menu Import System**: Professional CSV upload with preview, validation, and batch processing
+- **Real-Time Analytics**: Dashboard with restaurant statistics, order counts, and revenue tracking
+- **Business Configuration**: Restaurant-specific hours, contact details, and email settings management
+- **Order Management**: Per-restaurant order viewing with filtering, search, and detailed customer information
+- **Domain Automation**: Automatic subdomain creation and mapping for new restaurants
+
+### Enhanced
+- **Simplified Business Model**: Restaurants send CSV files → Operators import via admin panel → Live instantly
+- **Centralized Operations**: Single interface for managing unlimited restaurants efficiently
+- **Professional UI**: Modern admin interface with responsive design and intuitive navigation
+- **Data Validation**: Comprehensive CSV validation with detailed error reporting and preview
+- **Multi-Tenant Security**: Complete data isolation per restaurant with secure admin authentication
+
+### Technical Implementation
+- **Admin File Structure**: Complete `/app/admin/` directory with layout, dashboard, and management pages
+- **Admin API Endpoints**: RESTful APIs at `/api/admin/` for restaurant and menu management
+- **CSV Processing**: Advanced CSV parser with validation, batch import, and error handling
+- **Authentication System**: Environment-based admin access with `ADMIN_ACCESS_KEY`
+- **Database Integration**: Full Supabase integration with multi-tenant restaurant management
+- **TypeScript Support**: Complete type safety for admin operations and restaurant data
+
+### User Experience
+- **Operator Dashboard**: Real-time statistics, quick actions, and restaurant overview
+- **Restaurant Creation**: Step-by-step form with auto-generation of slug and email settings
+- **Menu Import**: Drag & drop CSV upload with real-time preview and validation feedback
+- **Error Handling**: User-friendly error messages and comprehensive troubleshooting guidance
+- **Performance**: Optimized queries, pagination, and batch processing for large datasets
+
 ## [1.4.0] - 2025-01-04
 
 ### Added - Phase 5: Frontend Multi-Tenant Support ✅

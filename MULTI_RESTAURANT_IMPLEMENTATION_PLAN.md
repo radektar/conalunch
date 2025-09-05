@@ -62,10 +62,13 @@ Transform the current single-restaurant ConaLunch application into a multi-tenan
 - ✅ Multi-tenant order creation with dynamic menu items
 
 ### 🔄 REMAINING PHASES
-- Phase 6: Admin Interface (pending)
+- Phase 6: **Operator Admin Interface** (pending) - **SIMPLIFIED SCOPE**
 - Phase 7: Daily Batch Processing (pending)
 - Phase 8: Security & Performance (pending)
 - Phase 9: Testing & Deployment (pending)
+
+### 📋 **Phase 6 Scope Simplification**
+**Business Model Update**: Restaurants will send menus as CSV files to ConaObiad operators, who will manage everything through a centralized admin panel. No self-service restaurant interfaces needed.
 
 ## Phase 1: Database Schema & Core Infrastructure (Week 1-2)
 
@@ -1125,29 +1128,48 @@ export default function RootLayout({
 }
 ```
 
-## Phase 7: Admin Interface (Week 6-7)
+## Phase 6: **Operator Admin Interface** (Week 6-7) - **SIMPLIFIED SCOPE**
 
-### Step 7.1: Create Admin Layout
+### 🎯 **Simplified Business Model**
+- **Target Users**: ConaObiad operators only (not restaurant owners)
+- **Menu Management**: Restaurants send CSV files → Operators import via admin panel
+- **Centralized Control**: All restaurant management through single operator interface
+- **No Self-Service**: No restaurant owner login or self-management features
+
+### Step 6.1: Create Operator Admin Layout
 Create `app/admin/layout.tsx`:
 
 ```typescript
 import { redirect } from 'next/navigation'
+import { Utensils, Users, FileSpreadsheet, BarChart3 } from 'lucide-react'
+import Link from 'next/link'
 
 export default function AdminLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  // Add authentication check here
-  // For now, just render the children
+  // Add simple authentication check for operators
+  // For MVP: basic password protection or environment-based access
   
   return (
     <div className="min-h-screen bg-gray-50">
       <nav className="bg-white shadow">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16">
+            <div className="flex items-center space-x-8">
+              <h1 className="text-xl font-semibold text-orange-600">ConaObiad Operator Panel</h1>
+              <div className="flex space-x-4">
+                <Link href="/admin" className="text-gray-600 hover:text-gray-900 px-3 py-2 text-sm font-medium">
+                  Dashboard
+                </Link>
+                <Link href="/admin/restaurants" className="text-gray-600 hover:text-gray-900 px-3 py-2 text-sm font-medium">
+                  Restaurants
+                </Link>
+              </div>
+            </div>
             <div className="flex items-center">
-              <h1 className="text-xl font-semibold">ConaLunch Admin</h1>
+              <span className="text-sm text-gray-500">Operator Admin</span>
             </div>
           </div>
         </div>
@@ -1160,7 +1182,118 @@ export default function AdminLayout({
 }
 ```
 
-### Step 7.2: Restaurant Management Pages
+### Step 6.2: Operator Dashboard
+Create `app/admin/page.tsx`:
+
+```typescript
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import Link from 'next/link'
+import { Utensils, Users, ShoppingCart, TrendingUp } from 'lucide-react'
+
+// Fetch all restaurants and aggregate stats
+async function getDashboardStats() {
+  // Implementation to fetch:
+  // - Total restaurants
+  // - Active restaurants
+  // - Today's orders across all restaurants
+  // - Total revenue today
+  return {
+    totalRestaurants: 0,
+    activeRestaurants: 0,
+    todayOrders: 0,
+    todayRevenue: 0,
+    recentRestaurants: []
+  }
+}
+
+export default async function AdminDashboard() {
+  const stats = await getDashboardStats()
+  
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h1 className="text-3xl font-bold text-gray-900">Operator Dashboard</h1>
+        <Link href="/admin/restaurants/new">
+          <Button>Add New Restaurant</Button>
+        </Link>
+      </div>
+
+      {/* Stats Overview */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Restaurants</CardTitle>
+            <Utensils className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.totalRestaurants}</div>
+            <p className="text-xs text-muted-foreground">
+              {stats.activeRestaurants} active
+            </p>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Today's Orders</CardTitle>
+            <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.todayOrders}</div>
+            <p className="text-xs text-muted-foreground">
+              Across all restaurants
+            </p>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Today's Revenue</CardTitle>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.todayRevenue.toFixed(2)} zł</div>
+            <p className="text-xs text-muted-foreground">
+              All restaurants combined
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Recent Restaurants */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Restaurants</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {stats.recentRestaurants.map((restaurant: any) => (
+              <div key={restaurant.id} className="flex items-center justify-between">
+                <div>
+                  <p className="font-medium">{restaurant.name}</p>
+                  <p className="text-sm text-gray-500">{restaurant.slug}.conaobiad.com</p>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Badge variant={restaurant.status === 'active' ? 'default' : 'secondary'}>
+                    {restaurant.status}
+                  </Badge>
+                  <Link href={`/admin/restaurants/${restaurant.id}`}>
+                    <Button variant="outline" size="sm">Manage</Button>
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+```
+
+### Step 6.3: Restaurant Management (Operator View)
 Create `app/admin/restaurants/page.tsx`:
 
 ```typescript
@@ -1168,10 +1301,10 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { FileSpreadsheet, Settings, Eye, BarChart3 } from 'lucide-react'
 
-// This would fetch restaurants from the database
 async function getRestaurants() {
-  // Implementation to fetch restaurants
+  // Fetch all restaurants managed by operators
   return []
 }
 
@@ -1179,37 +1312,64 @@ export default async function RestaurantsPage() {
   const restaurants = await getRestaurants()
   
   return (
-    <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Restaurants</h1>
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h1 className="text-3xl font-bold text-gray-900">Restaurant Management</h1>
         <Link href="/admin/restaurants/new">
-          <Button>Add Restaurant</Button>
+          <Button>Add New Restaurant</Button>
         </Link>
       </div>
       
-      <div className="grid gap-4">
+      <div className="grid gap-6">
         {restaurants.map((restaurant: any) => (
-          <Card key={restaurant.id}>
+          <Card key={restaurant.id} className="hover:shadow-md transition-shadow">
             <CardHeader>
-              <div className="flex justify-between items-center">
-                <CardTitle>{restaurant.name}</CardTitle>
+              <div className="flex justify-between items-start">
+                <div>
+                  <CardTitle className="text-xl">{restaurant.name}</CardTitle>
+                  <p className="text-sm text-gray-500 mt-1">
+                    {restaurant.slug}.conaobiad.com
+                  </p>
+                </div>
                 <Badge variant={restaurant.status === 'active' ? 'default' : 'secondary'}>
                   {restaurant.status}
                 </Badge>
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-gray-600 mb-4">{restaurant.address}</p>
-              <div className="flex gap-2">
+              <div className="space-y-3">
+                <p className="text-gray-600">{restaurant.address}</p>
+                <div className="text-sm text-gray-500">
+                  <p>Contact: {restaurant.contact_email}</p>
+                  <p>Phone: {restaurant.contact_phone}</p>
+                </div>
+                
+                <div className="flex gap-2 pt-4">
                 <Link href={`/admin/restaurants/${restaurant.id}`}>
-                  <Button variant="outline" size="sm">Edit</Button>
+                    <Button variant="outline" size="sm">
+                      <Settings className="w-4 h-4 mr-2" />
+                      Settings
+                    </Button>
                 </Link>
                 <Link href={`/admin/restaurants/${restaurant.id}/menu`}>
-                  <Button variant="outline" size="sm">Menu</Button>
+                    <Button variant="outline" size="sm">
+                      <FileSpreadsheet className="w-4 h-4 mr-2" />
+                      Menu
+                    </Button>
                 </Link>
                 <Link href={`/admin/restaurants/${restaurant.id}/orders`}>
-                  <Button variant="outline" size="sm">Orders</Button>
+                    <Button variant="outline" size="sm">
+                      <BarChart3 className="w-4 h-4 mr-2" />
+                      Orders
+                    </Button>
+                  </Link>
+                  <Link href={`https://${restaurant.slug}.conaobiad.com`} target="_blank">
+                    <Button variant="outline" size="sm">
+                      <Eye className="w-4 h-4 mr-2" />
+                      View Live
+                    </Button>
                 </Link>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -1220,148 +1380,284 @@ export default async function RestaurantsPage() {
 }
 ```
 
-### Step 7.3: Restaurant Creation Form
-Create `app/admin/restaurants/new/page.tsx`:
+### Step 6.4: CSV Menu Import Interface
+Create `app/admin/restaurants/[id]/menu/page.tsx`:
 
 ```typescript
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useToast } from '@/hooks/use-toast'
+import { Upload, FileSpreadsheet, Eye, Edit } from 'lucide-react'
 
-export default function NewRestaurantPage() {
-  const router = useRouter()
+interface MenuItem {
+  name: string
+  description: string
+  price: number
+  category: string
+  available: boolean
+}
+
+export default function RestaurantMenuPage({ params }: { params: { id: string } }) {
   const { toast } = useToast()
-  const [loading, setLoading] = useState(false)
-  const [formData, setFormData] = useState({
-    name: '',
-    slug: '',
-    contact_email: '',
-    contact_phone: '',
-    address: '',
-    domain: ''
-  })
+  const [csvFile, setCsvFile] = useState<File | null>(null)
+  const [previewData, setPreviewData] = useState<MenuItem[]>([])
+  const [isUploading, setIsUploading] = useState(false)
+  const [currentMenu, setCurrentMenu] = useState<MenuItem[]>([])
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true)
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file && file.type === 'text/csv') {
+      setCsvFile(file)
+      parseCSVPreview(file)
+    } else {
+      toast({
+        title: 'Invalid file type',
+        description: 'Please select a CSV file',
+        variant: 'destructive'
+      })
+    }
+  }
 
+  const parseCSVPreview = async (file: File) => {
+    const text = await file.text()
+    const lines = text.split('\n')
+    const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''))
+    
+    const items: MenuItem[] = []
+    for (let i = 1; i < lines.length; i++) {
+      const values = lines[i].split(',').map(v => v.trim().replace(/"/g, ''))
+      if (values.length >= 5) {
+        items.push({
+          name: values[0],
+          description: values[1],
+          price: parseFloat(values[2]),
+          category: values[3],
+          available: values[4].toLowerCase() === 'true'
+        })
+      }
+    }
+    setPreviewData(items)
+  }
+
+  const handleImport = async () => {
+    if (!csvFile) return
+    
+    setIsUploading(true)
     try {
-      const response = await fetch('/api/admin/restaurants', {
+      const formData = new FormData()
+      formData.append('csv', csvFile)
+      formData.append('restaurantId', params.id)
+      
+      const response = await fetch('/api/admin/menu/import', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        body: formData
       })
 
       if (response.ok) {
-        toast({ title: 'Restaurant created successfully' })
-        router.push('/admin/restaurants')
+        toast({ title: 'Menu imported successfully!' })
+        setPreviewData([])
+        setCsvFile(null)
+        // Refresh current menu
       } else {
-        throw new Error('Failed to create restaurant')
+        throw new Error('Import failed')
       }
     } catch (error) {
       toast({
-        title: 'Error creating restaurant',
-        description: 'Please try again',
+        title: 'Import failed',
+        description: 'Please check your CSV format',
         variant: 'destructive'
       })
     } finally {
-      setLoading(false)
+      setIsUploading(false)
     }
   }
 
   return (
-    <div className="max-w-2xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">Add New Restaurant</h1>
-      
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h1 className="text-3xl font-bold">Menu Management</h1>
+        <Button variant="outline">
+          <Eye className="w-4 h-4 mr-2" />
+          View Live Menu
+        </Button>
+      </div>
+
+      {/* CSV Import Section */}
       <Card>
         <CardHeader>
-          <CardTitle>Restaurant Details</CardTitle>
+          <CardTitle className="flex items-center">
+            <Upload className="w-5 h-5 mr-2" />
+            Import Menu from CSV
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+            <div>
+            <Label htmlFor="csv-upload">Select CSV File</Label>
+              <Input
+              id="csv-upload"
+              type="file"
+              accept=".csv"
+              onChange={handleFileChange}
+              className="mt-2"
+            />
+            <p className="text-sm text-gray-500 mt-1">
+              Expected format: name, description, price, category, available
+            </p>
+            </div>
+            
+          {previewData.length > 0 && (
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium">Preview ({previewData.length} items)</h3>
+              <div className="max-h-64 overflow-y-auto border rounded-md">
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-4 py-2 text-left">Name</th>
+                      <th className="px-4 py-2 text-left">Price</th>
+                      <th className="px-4 py-2 text-left">Category</th>
+                      <th className="px-4 py-2 text-left">Available</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {previewData.slice(0, 10).map((item, index) => (
+                      <tr key={index} className="border-t">
+                        <td className="px-4 py-2">{item.name}</td>
+                        <td className="px-4 py-2">{item.price.toFixed(2)} zł</td>
+                        <td className="px-4 py-2">{item.category}</td>
+                        <td className="px-4 py-2">
+                          <Badge variant={item.available ? 'default' : 'secondary'}>
+                            {item.available ? 'Yes' : 'No'}
+                          </Badge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+            </div>
+              <Button onClick={handleImport} disabled={isUploading}>
+                {isUploading ? 'Importing...' : `Import ${previewData.length} Items`}
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Current Menu Display */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <FileSpreadsheet className="w-5 h-5 mr-2" />
+            Current Menu
+          </CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <Label htmlFor="name">Restaurant Name</Label>
-              <Input
-                id="name"
-                value={formData.name}
-                onChange={(e) => setFormData({...formData, name: e.target.value})}
-                required
-              />
+          {currentMenu.length === 0 ? (
+            <p className="text-gray-500">No menu items yet. Import a CSV to get started.</p>
+          ) : (
+            <div className="space-y-4">
+              {/* Menu items display and editing interface */}
             </div>
-            
-            <div>
-              <Label htmlFor="slug">URL Slug</Label>
-              <Input
-                id="slug"
-                value={formData.slug}
-                onChange={(e) => setFormData({...formData, slug: e.target.value})}
-                placeholder="e.g., cechowa"
-                required
-              />
-            </div>
-            
-            <div>
-              <Label htmlFor="domain">Domain</Label>
-              <Input
-                id="domain"
-                value={formData.domain}
-                onChange={(e) => setFormData({...formData, domain: e.target.value})}
-                placeholder="e.g., cechowa.conaobiad.com"
-                required
-              />
-            </div>
-            
-            <div>
-              <Label htmlFor="contact_email">Contact Email</Label>
-              <Input
-                id="contact_email"
-                type="email"
-                value={formData.contact_email}
-                onChange={(e) => setFormData({...formData, contact_email: e.target.value})}
-              />
-            </div>
-            
-            <div>
-              <Label htmlFor="contact_phone">Contact Phone</Label>
-              <Input
-                id="contact_phone"
-                value={formData.contact_phone}
-                onChange={(e) => setFormData({...formData, contact_phone: e.target.value})}
-              />
-            </div>
-            
-            <div>
-              <Label htmlFor="address">Address</Label>
-              <Input
-                id="address"
-                value={formData.address}
-                onChange={(e) => setFormData({...formData, address: e.target.value})}
-              />
-            </div>
-            
-            <div className="flex gap-2 pt-4">
-              <Button type="submit" disabled={loading}>
-                {loading ? 'Creating...' : 'Create Restaurant'}
-              </Button>
-              <Button 
-                type="button" 
-                variant="outline" 
-                onClick={() => router.back()}
-              >
-                Cancel
-              </Button>
-            </div>
-          </form>
+          )}
         </CardContent>
       </Card>
     </div>
   )
+}
+```
+
+### Step 6.5: CSV Import API
+Create `app/api/admin/menu/import/route.ts`:
+
+```typescript
+import { NextRequest, NextResponse } from 'next/server'
+import { supabase } from '@/lib/supabase'
+
+export async function POST(request: NextRequest) {
+  try {
+    const formData = await request.formData()
+    const csvFile = formData.get('csv') as File
+    const restaurantId = formData.get('restaurantId') as string
+
+    if (!csvFile || !restaurantId) {
+      return NextResponse.json(
+        { success: false, error: 'CSV file and restaurant ID required' },
+        { status: 400 }
+      )
+    }
+
+    // Parse CSV
+    const csvText = await csvFile.text()
+    const lines = csvText.split('\n')
+    const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''))
+    
+    const menuItems = []
+    for (let i = 1; i < lines.length; i++) {
+      const values = lines[i].split(',').map(v => v.trim().replace(/"/g, ''))
+      if (values.length >= 5 && values[0]) {
+        menuItems.push({
+          restaurant_id: restaurantId,
+          name: values[0],
+          description: values[1] || '',
+          price: parseFloat(values[2]) || 0,
+          category: values[3] || 'Other',
+          available: values[4]?.toLowerCase() === 'true'
+        })
+      }
+    }
+
+    if (menuItems.length === 0) {
+      return NextResponse.json(
+        { success: false, error: 'No valid menu items found in CSV' },
+        { status: 400 }
+      )
+    }
+
+    // Replace existing menu items for this restaurant
+    const { error: deleteError } = await supabase
+      .from('menu_items')
+      .delete()
+      .eq('restaurant_id', restaurantId)
+
+    if (deleteError) {
+      console.error('Error deleting existing menu:', deleteError)
+      return NextResponse.json(
+        { success: false, error: 'Failed to clear existing menu' },
+        { status: 500 }
+      )
+    }
+
+    // Insert new menu items
+    const { data, error: insertError } = await supabase
+      .from('menu_items')
+      .insert(menuItems)
+      .select()
+
+    if (insertError) {
+      console.error('Error inserting menu items:', insertError)
+      return NextResponse.json(
+        { success: false, error: 'Failed to import menu items' },
+        { status: 500 }
+      )
+    }
+
+    return NextResponse.json({
+      success: true,
+      imported: menuItems.length,
+      message: `Successfully imported ${menuItems.length} menu items`
+    })
+
+  } catch (error) {
+    console.error('CSV import error:', error)
+    return NextResponse.json(
+      { success: false, error: 'Internal server error' },
+      { status: 500 }
+    )
+  }
 }
 ```
 
@@ -1850,7 +2146,7 @@ SELECT 'Migration completed successfully' as status;
 | ✅ 4 | **Complete Service Layer** | **Restaurant business logic, validation, analytics** |
 | ✅ 4-5 | **Simplified Stripe Integration** | **Single account + metadata (no Connect)** |
 | ✅ 5-6 | **Frontend Updates** | **Restaurant context, dynamic branding, menu loading** |
-| 🔄 6-7 | Admin Interface | Restaurant management, onboarding |
+| 🔄 6-7 | **Operator Admin Interface** | **Simplified: CSV import, operator restaurant management** |
 | 🔄 7 | Batch Processing | Daily reports, cron jobs |
 | 🔄 8 | Security & Performance | RLS policies, caching |
 | 🔄 8-9 | Testing & Deployment | Testing, migration, go-live |
@@ -1864,15 +2160,24 @@ SELECT 'Migration completed successfully' as status;
 ## Files to Create/Modify
 
 ### New Files
-- `middleware.ts` - Subdomain routing
-- `lib/tenant.ts` - Tenant resolution utilities
-- `lib/cache.ts` - Caching layer
-- `contexts/RestaurantContext.tsx` - React context
-- `components/RestaurantPage.tsx` - Restaurant-specific page
-- `app/admin/` - Admin interface (multiple files)
-- `supabase/multi_tenant_migration.sql` - Database migration
-- `supabase/rls_policies.sql` - Security policies
-- `supabase/complete_migration.sql` - Complete migration script
+- ✅ `middleware.ts` - Subdomain routing (COMPLETED)
+- ✅ `lib/tenant.ts` - Tenant resolution utilities (COMPLETED)
+- `lib/cache.ts` - Caching layer (Phase 8)
+- ✅ `contexts/RestaurantContext.tsx` - React context (COMPLETED)
+- ✅ `components/RestaurantPage.tsx` - Restaurant-specific page (COMPLETED)
+- **`app/admin/` - Operator Admin Interface (PHASE 6 - SIMPLIFIED)**
+  - `app/admin/layout.tsx` - Operator admin layout
+  - `app/admin/page.tsx` - Operator dashboard
+  - `app/admin/restaurants/page.tsx` - Restaurant list (operator view)
+  - `app/admin/restaurants/new/page.tsx` - Add restaurant (operator)
+  - `app/admin/restaurants/[id]/page.tsx` - Restaurant settings
+  - `app/admin/restaurants/[id]/menu/page.tsx` - **CSV menu import interface**
+  - `app/admin/restaurants/[id]/orders/page.tsx` - View restaurant orders
+  - `app/api/admin/restaurants/route.ts` - Restaurant CRUD API
+  - `app/api/admin/menu/import/route.ts` - **CSV import API**
+- ✅ `supabase/multi_tenant_migration.sql` - Database migration (COMPLETED)
+- `supabase/rls_policies.sql` - Security policies (Phase 8)
+- `supabase/complete_migration.sql` - Complete migration script (Phase 8)
 
 ### Files to Modify
 - `supabase/schema.sql` - Add new tables
@@ -1991,7 +2296,7 @@ SELECT 'Migration completed successfully' as status;
 
 ### 📋 Next Steps (Remaining Phases)
 With Phase 1, 2, 3, 4 & 5 complete, the system is ready for:
-- **Phase 6**: Admin Interface - Restaurant management dashboard, onboarding system
+- **Phase 6**: **Operator Admin Interface** - **Simplified CSV import system, centralized restaurant management**
 - **Phase 7**: Daily Batch Processing - Per-restaurant reporting, automated notifications
 - **Phase 8**: Security & Performance - Advanced RLS, caching layer, optimization
 - **Phase 9**: Testing & Deployment - Comprehensive testing, production rollout
@@ -2008,10 +2313,69 @@ With Phase 1, 2, 3, 4 & 5 complete, the system is ready for:
 - ✅ **Dynamic Menu System**: Real-time restaurant-specific menu loading
 - ✅ **SEO Optimization**: Dynamic metadata generation per restaurant
 
+### 📋 **Phase 6 Simplified Workflow:**
+1. **Restaurant contacts ConaObiad** → Sends menu as CSV file
+2. **Operator logs into admin panel** → Creates new restaurant profile
+3. **Operator configures subdomain** → `newrestaurant.conaobiad.com` 
+4. **Operator imports CSV menu** → Menu goes live instantly
+5. **Restaurant is operational** → Customers can place orders
+
+### 📊 **CSV Menu Format Specification:**
+```csv
+name,description,price,category,available
+"Kotlet Schabowy","Kotlet z ziemniakami i surówką",18.50,"Dania Główne",true
+"Rosół z Makaronem","Domowy rosół z makaronem",12.00,"Zupy",true
+"Pierogi Ruskie","Pierogi z twarogiem i ziemniakami",15.00,"Dania Główne",false
+```
+
+**Required CSV Fields:**
+- `name` (string): Dish name
+- `description` (string): Dish description  
+- `price` (decimal): Price in PLN
+- `category` (string): Menu category
+- `available` (boolean): true/false availability
+
+### 🚀 **Phase 6 Implementation Priority:**
+1. **🚨 CRITICAL**: Operator restaurant CRUD operations
+2. **🚨 CRITICAL**: CSV menu import system with preview
+3. **🚨 CRITICAL**: Domain mapping configuration interface
+4. **📊 HIGH**: Basic operator dashboard with multi-restaurant overview
+5. **⚙️ MEDIUM**: Menu editing after CSV import
+6. **📈 LOW**: Advanced analytics and reporting
+
 ### 💳 **Stripe Revenue Tracking Options:**
 1. **Stripe Dashboard**: Filter payments by `restaurant_slug` or `restaurant_name` metadata
 2. **Custom Reports**: Query database orders grouped by restaurant
 3. **API Integration**: Use Stripe API with metadata filters for programmatic reporting
 4. **Admin Interface**: Build restaurant-specific revenue dashboards
 
-This plan provides a complete roadmap for implementing secure multi-restaurant functionality while maintaining backward compatibility and ensuring scalability.
+## 🎯 **Phase 6 Implementation Roadmap - READY FOR DEVELOPMENT**
+
+### **Week 1: Core Admin Infrastructure**
+- **Day 1-2**: Admin layout and navigation (`app/admin/layout.tsx`)
+- **Day 3-4**: Operator dashboard with stats (`app/admin/page.tsx`)
+- **Day 5**: Restaurant CRUD API (`app/api/admin/restaurants/route.ts`)
+
+### **Week 2: Restaurant Management**
+- **Day 1-2**: Restaurant list and creation forms
+- **Day 3-4**: Restaurant settings and domain mapping
+- **Day 5**: Basic restaurant management testing
+
+### **Week 3: CSV Import System**
+- **Day 1-2**: CSV import API (`app/api/admin/menu/import/route.ts`)
+- **Day 3-4**: Menu import interface with preview
+- **Day 5**: CSV validation and error handling
+
+### **Week 4: Integration & Testing**
+- **Day 1-2**: End-to-end testing of operator workflow
+- **Day 3-4**: Bug fixes and UI polish
+- **Day 5**: Documentation and deployment preparation
+
+### 🚀 **Ready for Implementation**
+With the simplified scope, Phase 6 is now:
+- **Clearly defined** with specific business requirements
+- **Technically feasible** with existing multi-tenant infrastructure
+- **User-focused** on actual ConaObiad operator workflow
+- **Immediately valuable** for onboarding new restaurants
+
+This plan provides a complete roadmap for implementing the **simplified operator admin interface** that enables ConaObiad to efficiently manage multiple restaurants through CSV menu imports and centralized administration.
