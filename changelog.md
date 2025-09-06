@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.1] - 2025-01-08
+
+### Fixed
+- **Admin Panel Database Connection**: Connected orders page to real Supabase data instead of mock/placeholder data
+- **Orders API Implementation**: Added missing `/api/admin/restaurants/[id]/orders` endpoint for fetching real order data
+- **Real-Time Order Display**: Orders page now shows actual customer orders, menu items, and transaction data from database
+- **Dynamic Filtering**: Fixed date and status filtering to work with real database queries and live data updates
+
+### Technical Improvements
+- **Database Integration**: Proper Supabase queries with joins for orders, order_items, and menu_items tables
+- **API Error Handling**: Enhanced error handling and user feedback for failed order data requests
+- **Data Transformation**: Correct data mapping between database schema and frontend components
+- **Performance**: Added pagination support for large order datasets
+
 ## [1.5.0] - 2025-09-05
 
 ### Added - Phase 6: Operator Admin Interface ✅

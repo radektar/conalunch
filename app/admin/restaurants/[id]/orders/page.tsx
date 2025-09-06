@@ -69,11 +69,10 @@ export default function RestaurantOrdersPage({ params }: { params: { id: string 
   const [dateFilter, setDateFilter] = useState('today')
   const [statusFilter, setStatusFilter] = useState('all')
 
-  // Fetch restaurant and orders
+  // Fetch restaurant details
   useEffect(() => {
-    const fetchData = async () => {
+    const fetchRestaurant = async () => {
       try {
-        // Fetch restaurant details
         const restaurantResponse = await fetch(`/api/admin/restaurants/${params.id}`)
         const restaurantResult = await restaurantResponse.json()
 
@@ -88,11 +87,8 @@ export default function RestaurantOrdersPage({ params }: { params: { id: string 
           router.push('/admin/restaurants')
           return
         }
-
-        // Fetch orders for this restaurant
-        await fetchOrders(restaurantResult.data.id)
       } catch (error) {
-        console.error('Error fetching data:', error)
+        console.error('Error fetching restaurant:', error)
         toast({
           title: 'Error',
           description: 'Failed to load restaurant data',
@@ -103,100 +99,48 @@ export default function RestaurantOrdersPage({ params }: { params: { id: string 
       }
     }
 
-    fetchData()
+    fetchRestaurant()
   }, [params.id, router, toast])
+
+  // Fetch orders when restaurant or filters change
+  useEffect(() => {
+    if (restaurant) {
+      fetchOrders(restaurant.id)
+    }
+  }, [restaurant, dateFilter, statusFilter])
 
   const fetchOrders = async (restaurantId: string) => {
     try {
-      // For now, we'll use a mock implementation since we need to create the orders API
-      // In a real implementation, this would fetch from /api/admin/restaurants/[id]/orders
-      
-      // Mock data for demonstration
-      const mockOrders: Order[] = [
-        {
-          id: 'order-1',
-          order_date: new Date().toISOString().split('T')[0],
-          pickup_time: '12:30',
-          order_method: 'pickup',
-          status: 'confirmed',
-          total_amount: 25.50,
-          notes: 'Extra napkins please',
-          created_at: new Date().toISOString(),
-          customer: {
-            first_name: 'Jan',
-            last_name: 'Kowalski',
-            email: 'jan.kowalski@example.com',
-            phone: '+48 123 456 789'
-          },
-          order_items: [
-            {
-              id: 'item-1',
-              quantity: 1,
-              unit_price: 18.50,
-              total_price: 18.50,
-              menu_item: {
-                name: 'Kotlet Schabowy',
-                description: 'Z ziemniakami i surówką'
-              }
-            },
-            {
-              id: 'item-2',
-              quantity: 1,
-              unit_price: 7.00,
-              total_price: 7.00,
-              menu_item: {
-                name: 'Kawa Americano'
-              }
-            }
-          ]
-        },
-        {
-          id: 'order-2',
-          order_date: new Date().toISOString().split('T')[0],
-          pickup_time: '13:00',
-          order_method: 'delivery',
-          status: 'preparing',
-          total_amount: 32.00,
-          delivery_street: 'Krakowska',
-          delivery_house_number: '15',
-          delivery_apartment_number: '3',
-          delivery_postal_code: '00-001',
-          delivery_city: 'Warszawa',
-          created_at: new Date().toISOString(),
-          customer: {
-            first_name: 'Anna',
-            last_name: 'Nowak',
-            email: 'anna.nowak@example.com',
-            phone: '+48 987 654 321'
-          },
-          order_items: [
-            {
-              id: 'item-3',
-              quantity: 2,
-              unit_price: 15.00,
-              total_price: 30.00,
-              menu_item: {
-                name: 'Pierogi Ruskie',
-                description: 'Z twarogiem i ziemniakami'
-              }
-            },
-            {
-              id: 'item-4',
-              quantity: 1,
-              unit_price: 2.00,
-              total_price: 2.00,
-              menu_item: {
-                name: 'Sos śmietanowy'
-              }
-            }
-          ]
-        }
-      ]
+      // Fetch real orders from the API
+      const params = new URLSearchParams({
+        dateFilter,
+        statusFilter,
+        page: '1',
+        limit: '50'
+      })
 
-      setOrders(mockOrders)
+      const response = await fetch(`/api/admin/restaurants/${restaurantId}/orders?${params}`)
+      const result = await response.json()
+
+      if (result.success) {
+        setOrders(result.orders || [])
+      } else {
+        console.error('Error fetching orders:', result.error)
+        setOrders([])
+        toast({
+          title: 'Error',
+          description: 'Failed to load orders',
+          variant: 'destructive'
+        })
+      }
     } catch (error) {
       console.error('Error fetching orders:', error)
       setOrders([])
+      toast({
+        title: 'Error',
+        description: 'Failed to load orders',
+        variant: 'destructive'
+      })
     }
   }
 
