@@ -531,22 +531,33 @@ export class OrderService {
    */
   static getAvailablePickupTimes(restaurant: any, orderDate: string): string[] {
     if (!restaurant.fulfillment_hours) {
-      // Default times if not configured
-      return ['12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30']
+      // Default times if not configured - match frontend format
+      return ['12:00-12:30', '12:30-13:00', '13:00-13:30', '13:30-14:00', '14:00-14:30', '14:30-15:00', '15:00-15:30', '15:30-16:00']
     }
 
     const { start, end } = restaurant.fulfillment_hours
     if (!start || !end) {
-      return ['12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30']
+      return ['12:00-12:30', '12:30-13:00', '13:00-13:30', '13:30-14:00', '14:00-14:30', '14:30-15:00', '15:00-15:30', '15:30-16:00']
     }
 
-    const times: string[] = []
-    let currentTime = new Date(`1970-01-01T${start}:00`)
-    const endTime = new Date(`1970-01-01T${end}:00`)
+    // Parse start and end times to get hour numbers
+    const startHour = parseInt(start.split(':')[0])
+    const endHour = parseInt(end.split(':')[0])
 
-    while (currentTime <= endTime) {
-      times.push(currentTime.toTimeString().slice(0, 5))
-      currentTime.setMinutes(currentTime.getMinutes() + 30) // 30-minute intervals
+    // Generate time slots in the same format as frontend: "HH:MM-HH:MM"
+    const times: string[] = []
+    for (let hour = startHour; hour < endHour; hour++) {
+      for (let minute = 0; minute < 60; minute += 30) {
+        const startTime = `${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`
+        let nextHour = hour
+        let nextMinute = minute + 30
+        if (nextMinute >= 60) {
+          nextHour += 1
+          nextMinute = 0
+        }
+        const endTime = `${nextHour.toString().padStart(2, "0")}:${nextMinute.toString().padStart(2, "0")}`
+        times.push(`${startTime}-${endTime}`)
+      }
     }
 
     return times
