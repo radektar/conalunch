@@ -34,10 +34,12 @@ export async function GET(
         delivery_postal_code,
         delivery_city,
         created_at,
-        customer_first_name,
-        customer_last_name,
-        customer_email,
-        customer_phone,
+        customers (
+          first_name,
+          last_name,
+          email,
+          phone
+        ),
         order_items (
           id,
           quantity,
@@ -102,10 +104,10 @@ export async function GET(
       delivery_city: order.delivery_city,
       created_at: order.created_at,
       customer: {
-        first_name: order.customer_first_name,
-        last_name: order.customer_last_name,
-        email: order.customer_email,
-        phone: order.customer_phone
+        first_name: order.customers?.first_name || null,
+        last_name: order.customers?.last_name || null,
+        email: order.customers?.email || null,
+        phone: order.customers?.phone || null
       },
       order_items: order.order_items?.map(item => ({
         id: item.id,

@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.2] - 2025-09-06
+
+### Fixed
+- **Menu Loading Issue**: Fixed 404 error on restaurant pages where menu API couldn't resolve restaurant from localhost:3000
+- **Admin Orders API**: Fixed database schema mismatch in admin orders endpoint that was trying to select non-existent customer columns directly from orders table
+- **Domain Mapping**: Added missing localhost:3000 domain mapping to point to default restaurant (Restauracja Cechowa)
+- **Customer Data Join**: Updated admin orders API to properly join with customers table to retrieve customer information
+
+### Enhanced
+- **Database Cleanup Tools**: Created comprehensive cleanup scripts for removing old orders without restaurant information
+- **Tenant Resolution**: Improved localhost development experience with proper domain mappings for all ports
+- **Error Handling**: Better error messages and debugging for menu loading failures
+
+### Technical Implementation
+- **Admin API Fix**: Modified `/app/api/admin/restaurants/[id]/orders/route.ts` to use proper Supabase joins with customers table
+- **Domain Management**: Added localhost:3000 → Restauracja Cechowa mapping in restaurant_domains table
+- **Cleanup Scripts**: Created `cleanup-old-orders.js` and `supabase/cleanup_simple.sql` for database maintenance
+- **Multi-tenant Support**: Enhanced tenant resolution to handle all localhost development scenarios
+
 ## [1.5.1] - 2025-01-08
 
 ### Fixed
