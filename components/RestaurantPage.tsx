@@ -322,11 +322,22 @@ function RestaurantContent() {
         }
       }
 
-      // Create order with payment
-      const result = await createOrderWithPayment(orderData, provider)
+      // Create order with payment via API
+      const response = await fetch('/api/orders/create-with-payment', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          orderData,
+          paymentProvider: provider
+        })
+      })
       
-      if (!result.success || !result.clientSecret) {
-        throw new Error('Failed to create payment intent')
+      const result = await response.json()
+      
+      if (!response.ok || !result.success || !result.clientSecret) {
+        throw new Error(result.error || 'Failed to create payment intent')
       }
 
       setCurrentOrderId(result.orderId)
