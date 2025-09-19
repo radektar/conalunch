@@ -228,22 +228,22 @@ Domain provider configuration is complete:
 
 ```dns
 # Main domain - ✅ CONFIGURED
-conaobiad.com → CNAME → cname.vercel-dns.com
+conalunch.com → CNAME → cname.vercel-dns.com
 
 # Wildcard subdomain for all restaurants - ✅ CONFIGURED
-*.conaobiad.com → CNAME → cname.vercel-dns.com
+*.conalunch.com → CNAME → cname.vercel-dns.com
 ```
 
 #### ✅ Step 2.2: Vercel Domain Configuration - COMPLETED
 1. **✅ Vercel Dashboard Access**: Project settings configured
-2. **✅ Root Domain Added**: `conaobiad.com` configured
-3. **✅ Wildcard Domain Added**: `*.conaobiad.com` configured  
+2. **✅ Root Domain Added**: `conalunch.com` configured
+3. **✅ Wildcard Domain Added**: `*.conalunch.com` configured  
 4. **✅ Domain Ownership Verified**: TXT records validated
 
 #### ✅ Step 2.3: SSL Certificate Setup - COMPLETED
 Vercel has automatically provisioned SSL certificates for:
-- ✅ Root domain: `conaobiad.com`
-- ✅ All subdomains: `*.conaobiad.com`
+- ✅ Root domain: `conalunch.com`
+- ✅ All subdomains: `*.conalunch.com`
 
 ### ✅ 3. Restaurant Configuration - COMPLETED
 
@@ -251,31 +251,31 @@ Vercel has automatically provisioned SSL certificates for:
 **✅ Current Active Restaurants:**
 
 1. **Restauracja Cechowa** (cechowa)
-   - 🌐 Domain: `cechowa.conaobiad.com`
+   - 🌐 Domain: `cechowa.conalunch.com`
    - 📧 Email: contact@cechowa.com
    - 🕐 Hours: 06:00-11:00 (ordering), 12:00-16:00 (fulfillment)
 
 2. **Bistro Mokotów** (mokotow)
-   - 🌐 Domain: `mokotow.conaobiad.com`
+   - 🌐 Domain: `mokotow.conalunch.com`
    - 📧 Email: kontakt@bistromokotow.pl
    - 🕐 Hours: 07:00-12:00 (ordering), 12:30-17:00 (fulfillment)
 
 3. **Restauracja Wilanów** (wilanow)
-   - 🌐 Domain: `wilanow.conaobiad.com`
+   - 🌐 Domain: `wilanow.conalunch.com`
    - 📧 Email: zamowienia@wilanow-restaurant.pl
    - 🕐 Hours: 06:30-11:30 (ordering), 12:00-16:30 (fulfillment)
 
 4. **Kuchnia Praga** (praga)
-   - 🌐 Domain: `praga.conaobiad.com`
+   - 🌐 Domain: `praga.conalunch.com`
    - 📧 Email: hello@kuchnia-praga.pl
    - 🕐 Hours: 08:00-13:00 (ordering), 13:30-18:00 (fulfillment)
 
 #### ✅ Step 3.2: Domain Mapping Configuration - COMPLETED
 All production domains are configured and verified:
-- ✅ `cechowa.conaobiad.com` → Restauracja Cechowa
-- ✅ `mokotow.conaobiad.com` → Bistro Mokotów  
-- ✅ `wilanow.conaobiad.com` → Restauracja Wilanów
-- ✅ `praga.conaobiad.com` → Kuchnia Praga
+- ✅ `cechowa.conalunch.com` → Restauracja Cechowa
+- ✅ `mokotow.conalunch.com` → Bistro Mokotów  
+- ✅ `wilanow.conalunch.com` → Restauracja Wilanów
+- ✅ `praga.conalunch.com` → Kuchnia Praga
 
 #### ✅ Step 3.3: Menu Items Configuration - COMPLETED
 All restaurants have their menu items configured and available through the admin panel.
@@ -290,7 +290,7 @@ MULTI_TENANT_ENABLED=true
 DEFAULT_RESTAURANT_SLUG=cechowa
 
 # Email configuration - ✅ CONFIGURED
-RESEND_FROM_EMAIL=ConaLunch <noreply@conaobiad.com>
+RESEND_FROM_EMAIL=ConaLunch <noreply@conalunch.com>
 ```
 
 #### ✅ Step 4.2: Vercel Function Configuration - COMPLETED
@@ -333,19 +333,19 @@ RESEND_FROM_EMAIL=ConaLunch <noreply@conaobiad.com>
 #### Step 5.1: DNS Propagation Check
 ```bash
 # Check if DNS is properly configured
-dig cechowa.conaobiad.com
-dig bistro-warszawa.conaobiad.com
+dig cechowa.conalunch.com
+dig mokotow.conalunch.com
 
 # Should return Vercel IP addresses
-nslookup cechowa.conaobiad.com
-nslookup bistro-warszawa.conaobiad.com
+nslookup cechowa.conalunch.com
+nslookup mokotow.conalunch.com
 ```
 
 #### Step 5.2: SSL Certificate Verification
 ```bash
 # Check SSL certificates
-curl -I https://cechowa.conaobiad.com
-curl -I https://bistro-warszawa.conaobiad.com
+curl -I https://cechowa.conalunch.com
+curl -I https://mokotow.conalunch.com
 
 # Should return 200 OK with SSL
 ```
@@ -353,15 +353,15 @@ curl -I https://bistro-warszawa.conaobiad.com
 #### Step 5.3: Multi-Tenant Functionality Test
 ```bash
 # Test tenant resolution
-curl https://cechowa.conaobiad.com/api/menu
-curl https://bistro-warszawa.conaobiad.com/api/menu
+curl https://cechowa.conalunch.com/api/menu
+curl https://mokotow.conalunch.com/api/menu
 
 # Should return different menus for each restaurant
 ```
 
 #### Step 5.4: Frontend Testing Checklist
-- [ ] Visit `https://cechowa.conaobiad.com` - should show "Restauracja Cechowa"
-- [ ] Visit `https://bistro-warszawa.conaobiad.com` - should show "Bistro Warszawa"
+- [ ] Visit `https://cechowa.conalunch.com` - should show "Restauracja Cechowa"
+- [ ] Visit `https://mokotow.conalunch.com` - should show "Bistro Mokotów"
 - [ ] Check that each subdomain shows restaurant-specific:
   - [ ] Restaurant name and logo
   - [ ] Menu items
@@ -374,7 +374,7 @@ curl https://bistro-warszawa.conaobiad.com/api/menu
 ### 6. Production Deployment Checklist
 
 #### DNS & Domain Setup
-- [ ] Configure wildcard DNS `*.conaobiad.com` at domain provider
+- [ ] Configure wildcard DNS `*.conalunch.com` at domain provider
 - [ ] Add domains in Vercel Dashboard
 - [ ] Verify domain ownership with TXT records
 - [ ] Confirm SSL certificates are active
@@ -405,7 +405,7 @@ ipconfig /flushdns            # Windows
 
 # Subdomain not resolving
 # Check wildcard DNS configuration
-dig *.conaobiad.com
+dig *.conalunch.com
 ```
 
 #### Vercel Domain Issues
@@ -416,7 +416,7 @@ dig *.conaobiad.com
 #### Application Issues
 ```bash
 # Check middleware is working
-curl -H "Host: bistro.conaobiad.com" https://your-vercel-url.vercel.app/api/menu
+curl -H "Host: mokotow.conalunch.com" https://your-vercel-url.vercel.app/api/menu
 
 # Check tenant resolution
 # Should return restaurant-specific data
@@ -463,10 +463,10 @@ This comprehensive setup ensures your ConaLunch application can handle multiple 
 **Your ConaLunch application is fully deployed and operational with multi-tenant support!**
 
 ### ✅ Live Production URLs:
-- **https://cechowa.conaobiad.com** - Restauracja Cechowa (main)
-- **https://mokotow.conaobiad.com** - Bistro Mokotów
-- **https://wilanow.conaobiad.com** - Restauracja Wilanów  
-- **https://praga.conaobiad.com** - Kuchnia Praga
+- **https://cechowa.conalunch.com** - Restauracja Cechowa (main)
+- **https://mokotow.conalunch.com** - Bistro Mokotów
+- **https://wilanow.conalunch.com** - Restauracja Wilanów  
+- **https://praga.conalunch.com** - Kuchnia Praga
 
 ### ✅ What You Have:
 - ✅ **Production-ready lunch ordering system** for 4 restaurants
