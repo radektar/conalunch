@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2025-09-19
+
+### Added - Multi-Tenant Production Deployment ✅
+- **Complete Subdomain Setup**: All 4 restaurants now operational with production domains
+- **DNS & SSL Configuration**: Wildcard domain `*.conaobiad.com` with automatic SSL certificates
+- **Live Production URLs**: 
+  - `cechowa.conaobiad.com` (Restauracja Cechowa)
+  - `mokotow.conaobiad.com` (Bistro Mokotów)
+  - `wilanow.conaobiad.com` (Restauracja Wilanów)
+  - `praga.conaobiad.com` (Kuchnia Praga)
+- **Domain Verification**: All subdomains verified and SSL certificates provisioned by Vercel
+- **Restaurant Data Completion**: Full contact information and business hours for all restaurants
+
+### Enhanced
+- **Documentation Updates**: Complete VERCEL_DEPLOYMENT.md revision with production status
+- **Multi-Tenant Architecture**: Fully operational tenant isolation with subdomain routing
+- **Production Readiness**: All restaurants ready for live customer orders
+- **Vercel Configuration**: Optimized function timeouts and security headers for production
+
+### Technical Implementation
+- **Domain Mapping**: Complete restaurant_domains table configuration with verified production domains
+- **Environment Variables**: Multi-tenant configuration deployed to Vercel production
+- **Database Schema**: All restaurants with complete business information and menu items
+- **SSL Security**: Automatic HTTPS enforcement across all subdomains
+
 ## [1.5.2] - 2025-09-06
 
 ### Fixed
